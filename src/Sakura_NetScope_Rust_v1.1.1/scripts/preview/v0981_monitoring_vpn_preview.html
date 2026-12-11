@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head><meta charset="utf-8"><title>v0.9.81 — monitoring &amp; VPN rework</title>
+<link rel="stylesheet" href="../../assets/main.css">
+<style>
+  /* The app shell injects the theme tokens as an inline style; the preview
+     pins the shipped violet-purple dark set so var() rules resolve. */
+  :root {
+    --primary: #B48CE8; --secondary: #D5ADE0; --text: #EDE9F6; --text-dim: #B7B1CC;
+    --muted: #9D97C5; --border: #574F75; --island: rgba(30,26,45,.85); --hover: rgba(60,52,88,.9);
+    --elevated: rgba(38,33,58,.96); --card-shadow: rgba(0,0,0,.38); --trunk: #1A1628;
+    --button-text: #ffffff; --error: #E96C6C; --ok: #6CCB8D; --warn: #E9C46C;
+    --label: #C9C3E4; --input: rgba(24,20,38,.9); --selected: rgba(84,58,128,.92);
+    --canvas: #14111F; --border-dim: rgba(87,79,117,.55);
+  }
+  body { margin: 0; background: #14111F; color: var(--text); --font-scale: 1; }
+  #stage { display: flex; flex-direction: column; gap: 30px; padding: 26px; }
+  .caption { color: #9D97C5; font-size: 10px; letter-spacing: .1em; margin: 0 0 8px; }
+  .fakeviewport { max-width: 960px; }
+  .page-viewport { padding: 0; }
+  input[type='range'] { appearance: auto; }
+</style></head>
+<body>
+<div id="stage">
+
+  <!-- ۱) جزیرهٔ manage — تیتر با شمار آیتم، نوار ابزار یک‌خطی، دکمه‌های افزودن بالا، سورت پایین -->
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۱) جزیرهٔ مدیریت (مانیتورینگ) — «~ ۱۹» در تیتر · سه‌تایی در یک خط · افزودن‌ها بالا · سورت پایین</p>
+    <div class="page-viewport"><div class="page-stack"><div class="settings-layout">
+    <div class="settings-content">
+      <div class="manage-grid">
+        <section class="island">
+          <div class="island-heading"><span class="island-title">شبکهٔ محلی · مدیریت آیتم‌ها ~ ۱۹</span></div>
+          <div class="island-content"><div class="setting-field">
+            <div class="vpn-toolbar manage-toolbar">
+              <div class="manage-prefix-controls">
+                <div class="prefix-select grow">
+                  <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">ایران</span><span class="sakura-select-caret">▾</span></button></div>
+                </div>
+                <button class="vpn-action" type="button">تغییر نام</button>
+                <button class="vpn-action danger" type="button">حذف پریفیکس</button>
+              </div>
+            </div>
+            <div class="manage-add-row">
+              <button class="action-button primary" type="button">افزودن آیتم</button>
+              <button class="action-button" type="button">افزودن پریفیکس</button>
+            </div>
+            <div class="manage-item-list">
+              <div class="manage-item-row" data-setting-id="manage-item">
+                <div class="manage-item-main">
+                  <span class="manage-item-name">آیتم سریع</span>
+                  <span class="manage-item-host" dir="ltr">1.1.1.1</span>
+                </div>
+                <div class="manage-item-actions">
+                  <button class="vpn-action" type="button">ویرایش آیتم</button>
+                  <button class="vpn-action danger" type="button">حذف</button>
+                </div>
+              </div>
+              <div class="manage-item-row" data-setting-id="manage-item">
+                <div class="manage-item-main">
+                  <span class="manage-item-name">آیتم دوم</span>
+                  <span class="manage-item-host" dir="ltr">8.8.8.8</span>
+                </div>
+                <div class="manage-item-actions">
+                  <button class="vpn-action" type="button">ویرایش آیتم</button>
+                  <button class="vpn-action danger" type="button">حذف</button>
+                </div>
+              </div>
+              <div class="manage-item-row" data-setting-id="manage-item">
+                <div class="manage-item-main">
+                  <span class="manage-item-name">آیتم سوم</span>
+                  <span class="manage-item-host" dir="ltr">4.2.2.4</span>
+                </div>
+                <div class="manage-item-actions">
+                  <button class="vpn-action" type="button">ویرایش آیتم</button>
+                  <button class="vpn-action danger" type="button">حذف</button>
+                </div>
+              </div>
+            </div>
+            <div class="manage-sort-row">
+              <label>دسته‌بندی بر اساس</label>
+              <div class="manage-sort-select">
+                <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">سریع‌ترین</span><span class="sakura-select-caret">▾</span></button></div>
+              </div>
+            </div>
+          </div></div>
+        </section>
+
+        <!-- حالت تک‌پریفیکس: حذف کمرنگ -->
+        <section class="island">
+          <div class="island-heading"><span class="island-title">سایت‌های محلی · مدیریت آیتم‌ها ~ ۲</span></div>
+          <div class="island-content"><div class="setting-field">
+            <div class="vpn-toolbar manage-toolbar">
+              <div class="manage-prefix-controls">
+                <div class="prefix-select grow">
+                  <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">ایران</span><span class="sakura-select-caret">▾</span></button></div>
+                </div>
+                <button class="vpn-action" type="button">تغییر نام</button>
+                <button class="vpn-action danger" type="button" disabled title="آخرین پریفیکس قابل حذف نیست">حذف پریفیکس</button>
+              </div>
+            </div>
+            <div class="manage-add-row">
+              <button class="action-button primary" type="button">افزودن آیتم</button>
+              <button class="action-button" type="button">افزودن پریفیکس</button>
+            </div>
+            <div class="manage-item-list">
+              <div class="manage-item-row" data-setting-id="manage-item">
+                <div class="manage-item-main">
+                  <span class="manage-item-name">سایت اول</span>
+                  <span class="manage-item-host" dir="ltr">example.com</span>
+                </div>
+                <div class="manage-item-actions">
+                  <button class="vpn-action" type="button">ویرایش آیتم</button>
+                  <button class="vpn-action danger" type="button">حذف</button>
+                </div>
+              </div>
+              <div class="manage-item-row" data-setting-id="manage-item">
+                <div class="manage-item-main">
+                  <span class="manage-item-name">سایت دوم</span>
+                  <span class="manage-item-host" dir="ltr">example.org</span>
+                </div>
+                <div class="manage-item-actions">
+                  <button class="vpn-action" type="button">ویرایش آیتم</button>
+                  <button class="vpn-action danger" type="button">حذف</button>
+                </div>
+              </div>
+            </div>
+            <div class="manage-sort-row">
+              <label>دسته‌بندی بر اساس</label>
+              <div class="manage-sort-select">
+                <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">پیش‌فرض</span><span class="sakura-select-caret">▾</span></button></div>
+              </div>
+            </div>
+          </div></div>
+        </section>
+      </div>
+    </div>
+    </div></div></div>
+  </div>
+
+  <!-- ۲) بخش VPN — پراکسی با چیپ‌ها، جزیره‌های عنوان‌چپ و دکمه‌های روبه‌رو -->
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۲) بخش VPN — پراکسیِ چیپ‌دار (پیش‌فرض هایلایت) · دکمه‌ها روبه‌روی تیتر · پیل وضعیت</p>
+    <div class="page-viewport"><div class="page-stack"><div class="settings-layout">
+    <div class="settings-content">
+      <div class="settings-card-grid vpn-settings">
+
+        <section class="island proxy-island">
+          <div class="island-heading">
+            <span class="island-title">پراکسی نت‌اسکوپ</span>
+            <div class="island-heading-actions">
+              <button class="vpn-action vpn-state-pill on" type="button" data-setting-id="use-proxy">استفاده از پراکسی برای تست‌های پایش ~ روشن</button>
+              <button class="action-button primary" type="button">افزودن پریفیکس</button>
+            </div>
+          </div>
+          <div class="island-content">
+            <div class="proxy-prefix-chips">
+              <div class="proxy-chip default" data-setting-id="proxy-chip">
+                <span class="proxy-chip-icon">⚡</span>
+                <span class="proxy-chip-name">خانه</span>
+              </div>
+              <div class="proxy-chip" data-setting-id="proxy-chip">
+                <span class="proxy-chip-icon">⚓</span>
+                <span class="proxy-chip-name">اداره</span>
+              </div>
+              <div class="proxy-chip" data-setting-id="proxy-chip">
+                <span class="proxy-chip-icon">★</span>
+                <span class="proxy-chip-name">میزبان خارج</span>
+              </div>
+            </div>
+            <div class="setting-field" data-setting-id="speedtest-proxy">
+              <label>حالت پراکسی تست سرعت</label>
+              <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">خاموش</span><span class="sakura-select-caret">▾</span></button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- منوی راست‌کلیک باز روی چیپ دوم -->
+        <section class="island proxy-island" style="margin-top: 12px;">
+          <div class="island-heading">
+            <span class="island-title">پراکسی نت‌اسکوپ — منوی راست‌کلیکِ چیپ</span>
+            <div class="island-heading-actions">
+              <button class="vpn-action vpn-state-pill" type="button">استفاده از پراکسی برای تست‌های پایش ~ خاموش</button>
+              <button class="action-button primary" type="button">افزودن پریفیکس</button>
+            </div>
+          </div>
+          <div class="island-content">
+            <div class="proxy-prefix-chips">
+              <div class="proxy-chip default" data-setting-id="proxy-chip">
+                <span class="proxy-chip-icon">⚡</span>
+                <span class="proxy-chip-name">خانه</span>
+              </div>
+              <div class="proxy-chip" data-setting-id="proxy-chip">
+                <span class="proxy-chip-icon">⚓</span>
+                <span class="proxy-chip-name">اداره</span>
+                <div class="proxy-chip-menu-shield"></div>
+                <div class="proxy-chip-menu" role="menu">
+                  <button class="vpn-action" type="button">ویرایش پریفیکس</button>
+                  <button class="vpn-action" type="button">پیش‌فرض کردن</button>
+                  <button class="vpn-action danger" type="button">حذف</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="island">
+          <div class="island-heading">
+            <span class="island-title">منابع NPV</span>
+            <div class="island-heading-actions">
+              <button class="action-button primary" type="button">افزودن پوشه</button>
+              <button class="action-button" type="button">بازگردانی پوشه‌های پیش‌فرض</button>
+              <button class="vpn-action vpn-state-pill on" type="button" data-setting-id="vpn-remove-after">حذف نسخه‌های اصلی پس از تبدیل ~ روشن</button>
+            </div>
+          </div>
+          <div class="island-content"><div class="setting-field">
+            <div class="vpn-directory-list">
+              <div class="vpn-directory-row" data-setting-id="vpn-directory">
+                <span class="vpn-directory-path" dir="ltr">/home/sakura/Documents/npv</span>
+                <span class="status-pill ok">✓</span>
+                <button class="vpn-action danger" type="button">حذف</button>
+              </div>
+              <div class="vpn-directory-row" data-setting-id="vpn-directory">
+                <span class="vpn-directory-path" dir="ltr">/tmp/npv-scan</span>
+                <span class="status-pill muted">missing</span>
+                <button class="vpn-action danger" type="button">حذف</button>
+              </div>
+            </div>
+          </div></div>
+        </section>
+
+        <section class="island">
+          <div class="island-heading">
+            <span class="island-title">منابع راه دور</span>
+            <div class="island-heading-actions">
+              <button class="action-button primary" type="button">افزودن منبع</button>
+              <button class="action-button" type="button">به‌روزرسانی همهٔ فعال‌ها</button>
+            </div>
+          </div>
+          <div class="island-content"><div class="setting-field">
+            <div class="vpn-source-list">
+              <div class="vpn-source-row" data-setting-id="vpn-source">
+                <div class="vpn-source-main">
+                  <div class="vpn-source-head">
+                    <span class="vpn-source-name">منبع اصلی</span>
+                    <span class="status-pill wide ok">OK</span>
+                  </div>
+                  <a class="vpn-source-url" dir="ltr">https://example.com/sub</a>
+                </div>
+                <div class="vpn-source-actions">
+                  <button class="vpn-action" type="button">خاموش</button>
+                  <button class="vpn-action" type="button">به‌روزرسانی</button>
+                  <button class="vpn-action" type="button">اطلاعات</button>
+                  <button class="vpn-action danger" type="button">حذف</button>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </section>
+      </div>
+    </div>
+    </div></div></div>
+  </div>
+
+  <!-- ۳) دیالوگ افزودن پریفیکس -->
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۳) دیالوگ «افزودن پریفیکس» — نام، آیکن، هاست، پورت، نوع</p>
+    <div class="modal-overlay" style="position: relative; z-index: auto; padding: 0;">
+      <div class="modal-card" role="dialog" aria-label="افزودن پریفیکس">
+        <div class="modal-heading">
+          <span class="modal-title">افزودن پریفیکس</span>
+          <button class="modal-close" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <div class="modal-content">
+          <div class="vpn-dialog">
+            <label>نام پریفیکس</label>
+            <input class="vpn-input" value="خانه">
+            <label>آیکن</label>
+            <div class="prefix-icon-row">
+              <button class="prefix-icon-pick" type="button">✿</button>
+              <button class="prefix-icon-pick" type="button">●</button>
+              <button class="prefix-icon-pick picked" type="button">♞</button>
+              <button class="prefix-icon-pick" type="button">⚓</button>
+              <button class="prefix-icon-pick" type="button">☂</button>
+              <button class="prefix-icon-pick" type="button">✈</button>
+              <button class="prefix-icon-pick" type="button">❄</button>
+              <button class="prefix-icon-pick" type="button">★</button>
+            </div>
+            <label>هاست پراکسی</label>
+            <input class="vpn-input" dir="ltr" placeholder="127.0.0.1" value="127.0.0.1">
+            <label>پورت پراکسی</label>
+            <input class="vpn-input" dir="ltr" inputmode="numeric" placeholder="2080" value="2080">
+            <label>نوع پراکسی</label>
+            <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">HTTP</span><span class="sakura-select-caret">▾</span></button></div>
+            <div class="vpn-dialog-actions">
+              <button class="action-button" type="button">لغو</button>
+              <button class="action-button primary" type="button">ذخیره</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ۴) صفحهٔ کاستومایز صدا — برچسب کوتاه «پایان فچ» -->
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۴) کاستومایز صدا — «پایان فچ» به‌جای «تمام‌شدن فچ کانفیگ»</p>
+    <div class="page-viewport"><div class="page-stack sound-customize-page"><div class="settings-content">
+      <section class="island">
+        <div class="island-heading"><span class="island-title">کاستومایز صدا</span>
+          <div class="sound-customize-actions">
+            <button class="action-button" type="button">برگشت</button>
+            <button class="action-button" type="button">پیش‌فرض</button>
+          </div>
+        </div>
+        <div class="island-content">
+          <div class="sound-event-grid">
+            <div class="sound-event-block" data-setting-id="sound-event-notify">
+              <div class="sound-event-head">
+                <strong class="sound-event-name">نوتفیکیشن</strong>
+                <button class="action-button sound-event-preview" type="button">پخش</button>
+                <button class="action-button sound-event-custom" type="button">کاستوم</button>
+              </div>
+              <div class="setting-field sound-event-pick"><label>صدا</label>
+                <div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">message-new-instant</span><span class="sakura-select-caret">▾</span></button></div>
+              </div>
+              <div class="setting-field range-field">
+                <label>بلندی صدا · ۷۰ درصد</label>
+                <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+              </div>
+            </div>
+            <div class="sound-event-block" data-setting-id="sound-event-config-fetch">
+              <div class="sound-event-head">
+                <strong class="sound-event-name">پایان فچ</strong>
+                <button class="action-button sound-event-preview" type="button">پخش</button>
+                <button class="action-button sound-event-custom" type="button">کاستوم</button>
+              </div>
+              <div class="setting-field sound-event-pick"><label>صدا</label>
+                <div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">bell</span><span class="sakura-select-caret">▾</span></button></div>
+              </div>
+              <div class="setting-field range-field">
+                <label>بلندی صدا · ۱۰۰ درصد</label>
+                <input class="range-input" type="range" min="0" max="100" step="5" value="100">
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div></div></div></div>
+  </div>
+
+  <!-- ۵) سایدبار — تولتیپِ «باز کردن یافتن» کنارِ درز -->
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۵) ذره‌بین — تولتیپ «باز کردن یافتن» دیگر زیر دکمهٔ جمع‌کردن نمی‌رود</p>
+    <div style="position: relative; width: 260px; height: 150px; background: var(--canvas);">
+      <div class="sidebar" style="height: 150px;">
+        <div class="sidebar-background-layer"></div>
+        <div class="sidebar-foreground-layer">
+          <button class="window-dock-search" type="button" data-tip="باز کردن یافتن" style="pointer-events: auto;">
+            <svg class="search-lens" width="16" height="16" viewBox="0 0 16 16">
+              <circle class="lens-ring" cx="7" cy="7" r="4.5"></circle>
+              <line class="lens-handle" x1="10.5" y1="10.5" x2="14" y2="14"></line>
+            </svg>
+          </button>
+          <div class="sidebar-chrome-row"></div>
+          <nav class="sidebar-nav"><button class="nav-item"><span class="nav-glyph">◈</span><span class="nav-label">داشبورد</span></button></nav>
+        </div>
+      </div>
+      <div class="sidebar-hover-zone" style="position: absolute; top: 0; bottom: 0; right: 0; width: 18px;">
+        <button class="sidebar-collapse-toggle" type="button" data-tip="جمع کردن نوار کناری" style="position: absolute; top: 58px; left: -11px;">❮</button>
+      </div>
+    </div>
+    <script>
+      // The hover bubble paints open so the screenshot can verify geometry.
+      const launcher = document.querySelector('.window-dock-search');
+      launcher.querySelector('::after');
+      const style = document.createElement('style');
+      style.textContent = '.window-dock-search::after { opacity: 1 !important; visibility: visible !important; transition-delay: 0s !important; } .sidebar-collapse-toggle::after { opacity: 1 !important; visibility: visible !important; transition-delay: 0s !important; }';
+      document.head.appendChild(style);
+    </script>
+  </div>
+
+</div>
+</body>
+</html>

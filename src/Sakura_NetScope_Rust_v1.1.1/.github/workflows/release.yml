@@ -1,0 +1,93 @@
+name: Multi-platform portable release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+            package: appimage
+          - os: windows-latest
+            platform: windows
+            package: windows-exe
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/sakura-cargo-target
+      RELEASE_STAGE: ${{ runner.temp }}/sakura-release-stage
+      RUNNER_ARCH: ${{ runner.arch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Require committed Cargo.lock and matching tag version
+        shell: bash
+        run: |
+          test -f Cargo.lock || { echo 'Cargo.lock is required for reproducible tagged releases.' >&2; exit 1; }
+          app_version="$(sed -n 's/^version = "\([0-9][0-9.]*\)"$/\1/p' Cargo.toml | head -n1)"
+          tag_version="${GITHUB_REF_NAME#v}"
+          test "$app_version" = "$tag_version" || { echo "Tag $tag_version does not match Cargo.toml $app_version" >&2; exit 1; }
+      - name: Install Linux desktop build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libssl-dev libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Test release source
+        run: cargo test --locked --all-targets
+      # The unified build script compiles with cargo and assembles the
+      # portable package (AppImage / the one-file Windows exe) — icon and
+      # custom-font bundling is reported by build.rs in the build output.
+      # v0.9.108: the macOS job is retired («نسخه ی مک هم نیاز نداره») and
+      # the Windows artifact is the GUI alone, ONE bare exe.
+      - name: Build and package (Linux AppImage)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: ./build.sh --release --platform appimage --yes --no-test
+      - name: Build and package (Windows one-file exe)
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: ./build.sh --release --platform windows-exe --yes --no-test
+      - name: Stage artifacts
+        shell: bash
+        run: |
+          mkdir -p "$RELEASE_STAGE"
+          cp -v dist/* "$RELEASE_STAGE/"
+          printf 'platform=%s\narchitecture=%s\nversion=%s\nsource_revision=%s\nbuild_status=built\n' \
+            "${{ matrix.platform }}" "$RUNNER_ARCH" "${GITHUB_REF_NAME#v}" "$GITHUB_SHA" > "$RELEASE_STAGE/BUILD-METADATA.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakura-netscope-${{ matrix.platform }}
+          path: ${{ runner.temp }}/sakura-release-stage/*
+          if-no-files-found: error
+
+  publish:
+    needs: bundle
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+      - name: Generate checksums
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+          SOURCE_REVISION: ${{ github.sha }}
+        run: |
+          cd release-assets
+          find . -type f ! -name BUILD-METADATA.txt ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/**/*
+            release-assets/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: true

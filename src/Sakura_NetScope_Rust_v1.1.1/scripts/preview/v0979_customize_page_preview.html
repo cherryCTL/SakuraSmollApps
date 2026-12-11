@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head><meta charset="utf-8"><title>v0.9.79 — the restyled Sound customize page</title>
+<style>
+:root {
+  --primary: #B48CE8; --secondary: #D5ADE0; --text: #EDE9F6; --text-dim: #B7B1CC;
+  --muted: #9D97C5; --border: #574F75; --island: rgba(30,26,45,.85); --hover: rgba(60,52,88,.9);
+  --elevated: rgba(38,33,58,.96); --card-shadow: rgba(0,0,0,.38); --trunk: #1A1628;
+  --button-text: #ffffff; --error: #E96C6C; --ok: #6CCB8D; --warn: #E9C46C;
+  --label: #C9C3E4; --radius: 14px; --input: rgba(24,20,38,.9);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #14111F; }
+body { color: var(--text); font-family: 'Sakura Custom Font', 'Vazirmatn', sans-serif;
+  --font-scale: 1; }
+@font-face { font-family: 'Sakura Custom Font';
+  src: url('../../assets/custom_fonts/Vazirmatn-Regular.ttf'); }
+#stage { padding: 26px; display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; }
+.col-caption { color: var(--muted); font-size: 9px; letter-spacing: .12em; margin-bottom: 10px; }
+.page-stack { display: flex; flex-direction: column; gap: 16px; }
+.settings-content { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.island { min-width: 0; border: 1px solid color-mix(in srgb, var(--border) 25%, transparent); border-radius: var(--radius); background: var(--island); overflow: visible; }
+.island-heading { min-height: 42px; display: flex; align-items: center; gap: 9px; padding: 0 16px; background: var(--elevated); border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+.island-title { color: var(--primary); font-size: calc(10px * var(--font-scale, 1)); font-weight: 800; letter-spacing: .08em; }
+.island-content { padding: 14px 16px 15px; }
+.setting-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.setting-field > label { color: var(--label); font-size: calc(9px * var(--font-scale, 1)); font-weight: 750; }
+.range-field { margin-top: 16px; }
+.range-input { width: 100%; accent-color: var(--primary); cursor: pointer; }
+.toggle-setting { display: flex; align-items: center; justify-content: space-between; gap: 13px; padding: 10px 0; cursor: pointer; }
+.toggle-setting.disabled { opacity: .55; cursor: not-allowed; }
+.toggle-copy { display: flex; flex-direction: column; gap: 3px; }
+.toggle-copy strong, .number-copy strong { font-size: calc(9px * var(--font-scale, 1)); font-weight: 700; }
+.toggle-copy small, .number-copy small { color: var(--muted); font-size: calc(8px * var(--font-scale, 1)); }
+.toggle-setting input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.toggle-track { opacity: .5; }
+.toggle-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--text); transition: transform .15s ease; }
+.toggle-setting input:checked + .toggle-track { background: var(--primary); }
+.toggle-setting input:checked + .toggle-track::after { transform: translateX(15px); background: #fff; }
+.action-button { min-height: 29px; padding: 0 13px; border: 1px solid color-mix(in srgb, var(--border) 34%, transparent); border-radius: 9px; color: var(--text); background: var(--island); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; }
+.action-button:hover:not(:disabled) { background: var(--hover); border-color: var(--primary); }
+.sound-customize-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.sound-event-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; }
+.sound-event-grid .sound-event-block { margin: 0; }
+.sound-event-block { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; padding: 12px 14px 14px; border: 1px solid color-mix(in srgb, var(--border) 34%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--island) 55%, transparent); min-width: 0; }
+.sound-event-head { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.sound-event-name { color: var(--text); font-size: calc(10px * var(--font-scale, 1)); font-weight: 800; }
+.sound-event-file { color: var(--muted); font-size: calc(8px * var(--font-scale, 1)); max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sound-event-preview, .sound-event-custom { flex: none; min-height: 25px; padding: 0 10px; font-size: calc(9px * var(--font-scale, 1)); margin-inline-start: auto; }
+.sound-event-preview + .sound-event-custom { margin-inline-start: 0; }
+.settings-content .island-heading { justify-content: center; }
+.settings-content .island-title { text-align: center; }
+.settings-content .sound-customize-page .island-heading { justify-content: space-between; }
+.settings-content .sound-customize-page .island-title { text-align: start; }
+[dir="rtl"] .settings-content .sound-customize-page .island-heading { flex-direction: row-reverse; }
+@media (max-width: 760px) {
+  .settings-category { flex: 1 1 auto; }
+  .settings-card-grid, .about-grid, .sound-event-grid { grid-template-columns: 1fr; }
+  .top-toolbar { padding-inline: 16px; }
+  .page-viewport { padding: 17px 16px; }
+}
+input[type='range'] { appearance: auto; }
+input[type='checkbox'] { appearance: auto; opacity: 0; position: absolute; }</style></head>
+<body>
+<div id="stage">
+  <div class="col" style="flex: 0 0 330px;" dir="rtl">
+    <div class="col-caption">FA · RTL — جزیرهٔ صدا (دیفالتِ صدای کلیک: خاموش)</div>
+    
+<div class="settings-content" dir="rtl">
+<section class="island" id="island-fa">
+  <div class="island-heading"><span class="island-title">صدا</span></div>
+  <div class="island-content">
+    <div class="setting-field range-field" data-setting-id="sound-volume">
+      <label>بلندی صدا · ۶۰ درصد</label>
+      <input class="range-input" type="range" id="fa-master"
+             min="0" max="100" step="5" value="60">
+    </div>
+    <label class="toggle-setting" data-setting-id="sound-clicks">
+      <span class="toggle-copy"><strong>صدای کلیک</strong></span>
+      <input type="checkbox" id="fa-toggle-clicks">
+      <span class="toggle-track"></span>
+    </label>
+    <label class="toggle-setting" data-setting-id="sound-completions">
+      <span class="toggle-copy"><strong>صدای تمام‌شدن کار</strong></span>
+      <input type="checkbox" id="fa-toggle-completions" checked>
+      <span class="toggle-track"></span>
+    </label>
+    <label class="toggle-setting" data-setting-id="sound-notify">
+      <span class="toggle-copy"><strong>نوتفیکیشن سیستم</strong></span>
+      <input type="checkbox" id="fa-toggle-notify" checked>
+      <span class="toggle-track"></span>
+    </label>
+    <div class="setting-field" data-setting-id="sound-customize">
+      <button class="action-button" type="button" id="fa-customize">کاستومایز صدا</button>
+    </div>
+  </div>
+</section>
+</div>
+  </div>
+  <div class="col" style="flex: 1 1 620px; max-width: 880px;" dir="rtl">
+    <div class="col-caption">FA · RTL — صفحهٔ کاستومایز صدا (دوسطونه، کاستوم برای هر رویداد)</div>
+    
+<div class="settings-content" dir="rtl">
+<div class="page-stack sound-customize-page" id="page-cp">
+<section class="island">
+  <div class="island-heading">
+    <span class="island-title" id="cp-title">کاستومایز صدا</span>
+    <div class="sound-customize-actions" id="cp-actions">
+      <button class="action-button" type="button" id="cp-back">برگشت</button>
+      <button class="action-button" type="button" id="cp-reset">پیش‌فرض</button>
+    </div>
+  </div>
+  <div class="island-content">
+    <div class="sound-event-grid" id="cp-grid">
+      
+    <div class="sound-event-block" data-setting-id="sound-event-0">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">نوتفیکیشن</strong>
+        <span class="sound-event-file">sakura_notify.mp3</span>
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-0">
+        <label>بلندی صدا · 40 %</label>
+        <input class="range-input" type="range" id="cp-volume-0"
+               min="0" max="100" step="5" value="40">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-1">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">تمام‌شدن فچ کانفیگ</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-1">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-1"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-2">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">تمام‌شدن تست سرعت</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-2">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-2"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-3">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">تمام‌شدن تست میرور</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-3">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-3"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-4">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">پیدا‌شدن بروزرسانی</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-4">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-4"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-5">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">نصب‌شدن بروزرسانی</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-5">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-5"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-6">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">کلیک</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-6">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-6"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-7">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">روشن‌شدن کلید</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-7">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-7"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-8">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">خاموش‌شدن کلید</strong>
+        
+        <button class="action-button sound-event-preview" type="button">پخش</button>
+        <button class="action-button sound-event-custom" type="button">کاستوم</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-8">
+        <label>بلندی صدا · 100 %</label>
+        <input class="range-input" type="range" id="cp-volume-8"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+  </div>
+  <div class="col" style="flex: 1 1 100%;" dir="ltr">
+    <div class="col-caption">EN · LTR — the customize page (title left, one-word buttons)</div>
+    
+<div class="settings-content" dir="ltr">
+<div class="page-stack sound-customize-page" id="page-en">
+<section class="island">
+  <div class="island-heading">
+    <span class="island-title" id="en-title">Customize sound</span>
+    <div class="sound-customize-actions" id="en-actions">
+      <button class="action-button" type="button" id="en-back">Back</button>
+      <button class="action-button" type="button" id="en-reset">Default</button>
+    </div>
+  </div>
+  <div class="island-content">
+    <div class="sound-event-grid" id="en-grid">
+      
+    <div class="sound-event-block" data-setting-id="sound-event-0">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Notification</strong>
+        <span class="sound-event-file">sakura_notify.mp3</span>
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-0">
+        <label>Volume · 40 %</label>
+        <input class="range-input" type="range" id="en-volume-0"
+               min="0" max="100" step="5" value="40">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-1">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Config fetch finished</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-1">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-1"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-2">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Speed test finished</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-2">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-2"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-3">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Mirror test finished</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-3">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-3"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-4">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Update found</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-4">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-4"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-5">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Update installed</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-5">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-5"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-6">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Click</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-6">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-6"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-7">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Toggle on</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-7">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-7"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    <div class="sound-event-block" data-setting-id="sound-event-8">
+      <div class="sound-event-head">
+        <strong class="sound-event-name">Toggle off</strong>
+        
+        <button class="action-button sound-event-preview" type="button">Preview</button>
+        <button class="action-button sound-event-custom" type="button">Custom</button>
+      </div>
+      <div class="setting-field range-field" data-setting-id="sound-event-volume-8">
+        <label>Volume · 100 %</label>
+        <input class="range-input" type="range" id="en-volume-8"
+               min="0" max="100" step="5" value="100">
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+  </div>
+</div>
+</body></html>

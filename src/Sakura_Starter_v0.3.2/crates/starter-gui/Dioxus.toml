@@ -1,0 +1,15 @@
+[application]
+name = "Sakura Starter"
+default_platform = "desktop"
+
+[web.app]
+title = "Sakura Starter"
+
+[web.resource]
+style = ["/assets/main.css"]
+
+[bundle]
+identifier = "com.sakurasuit.starter"
+category = "Development"
+short_description = "The Sakura family's shared application base"
+long_description = "Sakura Starter is the base project of the Sakura family: a complete GUI + TUI application shell with Appearance settings, About, Find, Update, Install and Uninstall — ready for a product's own capabilities."

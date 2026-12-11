@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+  :root { --muted: #9D97C5; --primary: #8D87B7; }
+  body { margin: 0; background: #1B1926; font-family: sans-serif; }
+  .content-drag-strip {
+    flex: none;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .content-drag-strip .drag-grip {
+    width: 120px;
+    height: 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--muted) 42%, transparent);
+    transition: background .16s ease, width .16s ease;
+    cursor: grab;
+  }
+  .content-drag-strip:hover .drag-grip {
+    background: color-mix(in srgb, var(--primary) 60%, transparent);
+    width: 150px;
+  }
+  .content-drag-strip .drag-grip:active { cursor: grabbing; }
+  .content-drag-strip:active .drag-grip { background: var(--primary); }
+  .probe { color: #cfcbe0; font-size: 12px; padding: 10px 24px; }
+</style></head><body>
+  <div class="content-drag-strip" id="strip" style="margin-top: 60px; outline: 1px dashed #443f56;">
+    <div class="drag-grip" id="grip"></div>
+  </div>
+  <div class="probe" id="log">events: (none yet)</div>
+  <script>
+    var fired = [];
+    document.getElementById("grip").addEventListener("mousedown", function () { fired.push("grip"); });
+    document.getElementById("strip").addEventListener("mousedown", function () { fired.push("strip"); });
+    window.__getFired = function () { return fired.slice(); };
+    window.__clearFired = function () { fired.length = 0; };
+  </script>
+</body></html>

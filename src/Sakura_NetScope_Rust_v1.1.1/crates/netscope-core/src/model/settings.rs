@@ -1,0 +1,1726 @@
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// v0.9.81: one named NetScope proxy prefix — the proxy island's saved
+/// profile. The user composes hostname + port + type once, saves it under a
+/// custom name and icon, and clicks a chip to open its edit dialog (make
+/// default / delete ride the dialog) — the default prefix's endpoint is
+/// what the app actually uses (see [`Settings::apply_default_proxy_prefix`]).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProxyPrefix {
+    /// Stable id minted at creation (`px` + a millisecond stamp).
+    pub id: String,
+    /// The user's display name.
+    pub name: String,
+    /// One glyph from the island's offered icon set.
+    pub icon: String,
+    /// Proxy hostname / IP.
+    pub host: String,
+    /// Port as text; empty means scheme default.
+    pub port: String,
+    /// http / https / socks5 / socks4.
+    pub proxy_type: String,
+    /// The highlighted, ACTIVE prefix — exactly one while the list is
+    /// non-empty (validate() enforces it).
+    pub is_default: bool,
+}
+
+impl Default for ProxyPrefix {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: String::new(),
+            icon: "✿".into(),
+            host: String::new(),
+            port: String::new(),
+            proxy_type: "http".into(),
+            is_default: false,
+        }
+    }
+}
+
+impl ProxyPrefix {
+    /// The composed proxy endpoint: `scheme://host[:port]`.
+    pub fn endpoint(&self) -> String {
+        if self.host.is_empty() {
+            String::new()
+        } else if self.port.is_empty() {
+            format!("{}://{}", self.proxy_type, self.host)
+        } else {
+            format!("{}://{}:{}", self.proxy_type, self.host, self.port)
+        }
+    }
+
+    /// Split a stored bare proxy URL back into hostname / port / type —
+    /// the same recovery the GUI's compose grid used, reused by the GUI's
+    /// one-shot import of an old single-proxy config into a prefix.
+    pub fn from_endpoint(url: &str) -> Self {
+        let url = url.trim();
+        let mut prefix = ProxyPrefix::default();
+        if url.is_empty() {
+            return prefix;
+        }
+        let (scheme, rest) = match url.split_once("://") {
+            Some((scheme, rest)) => (scheme.to_string(), rest.to_string()),
+            None => ("http".to_string(), url.to_string()),
+        };
+        let rest = rest.rsplit('@').next().unwrap_or(&rest).to_string();
+        let (host, port) = match rest.rsplit_once(':') {
+            Some((host, port)) if port.chars().all(|c| c.is_ascii_digit()) && !port.is_empty() => {
+                (host.to_string(), port.to_string())
+            }
+            _ => (rest, String::new()),
+        };
+        prefix.proxy_type = scheme;
+        prefix.host = host;
+        prefix.port = port;
+        prefix
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// Persisted settings schema. This is independent of the application SemVer.
+    pub schema_version: u32,
+    /// Unknown future-compatible TOML keys survive read/write migrations.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, toml::Value>,
+
+    // Monitoring
+    pub interval_secs: u64,
+    pub history_window: usize,
+    pub probe_timeout_secs: u64,
+    pub degraded_rtt_ms: u64,
+    pub max_parallel_probes: usize,
+    pub ip_refresh_interval_secs: u64,
+    pub dns_test_host: String,
+    /// Preferred address family for environment route/IP collection: auto, ipv4 or ipv6.
+    pub ip_family: String,
+
+    // Privacy and routing
+    pub privacy_mode: bool,
+    pub use_proxy_for_tests: bool,
+    pub proxy_url: String,
+    pub speedtest_proxy_mode: String,
+    /// v0.9.81: the NetScope proxy's named prefixes — the GUI's proxy island
+    /// composes its proxies as saveable name+icon profiles (the field
+    /// report: «بیا اون proxy hostname por type رو بردار به جاش یدونه دکمه
+    /// بزار به اسم add prefix … بعد تنظیم که شد میشه با یه اسم و ایکون
+    /// کاستوم ذخیره اش کرد»). The DEFAULT prefix is the one the app uses:
+    /// `apply_default_proxy_prefix()` mirrors its endpoint into `proxy_url`,
+    /// which feeds the dashboard's NetScope-proxy rows, the monitoring-test
+    /// client and the speed-test proxy. The TUI never edits this list — its
+    /// own bare `proxy_url` field keeps working exactly as before, and a
+    /// non-empty bare URL is imported as one "Default" prefix by the GUI
+    /// at startup.
+    #[serde(default)]
+    pub proxy_prefixes: Vec<ProxyPrefix>,
+
+    // Scan groups
+    pub scan_global_providers: bool,
+    pub scan_global_sites: bool,
+    pub scan_inside_providers: bool,
+    pub scan_inside_sites: bool,
+    pub scan_global_mirrors: bool,
+    pub scan_inside_mirrors: bool,
+
+    // Security & SSH
+    /// Create an extra GPG/AES-256 encrypted backup for keys generated by NetScope.
+    pub ssh_key_backup: bool,
+
+    // Multi-frontend (Blueprint §21.7): one shared saved default interface.
+    /// Which frontend the no-argument launcher starts: "gui" or "tui".
+    /// A `--gui` / `--tui` override is ephemeral and never rewrites this.
+    pub default_interface: String,
+    /// TUI-owned glyph preference (Blueprint §24.2: terminal-only options are
+    /// frontend-specific): "unicode" (the default) or "ascii". v0.9.13: the
+    /// "auto" detection mode is RETIRED — the choice is a plain on/off whose
+    /// shipped state is Unicode (ASCII art off). The GUI never edits or
+    /// displays this field.
+    pub tui_glyph_mode: String,
+    /// v0.9.12: TUI-owned terminal background preference, kept PER
+    /// APPEARANCE so each mode keeps its own choice. "custom" paints the
+    /// theme's own background for that appearance; "default" leaves it
+    /// transparent so the terminal's configured background colour (e.g.
+    /// kitty's) shows through. v0.9.13: BOTH appearances ship "custom" — the
+    /// light/dark toggle (Ctrl+↑/↓) flips the palette only, it never flips
+    /// the painting on and off. The GUI never edits or displays these
+    /// fields.
+    pub tui_terminal_background_light: String,
+    pub tui_terminal_background_dark: String,
+
+    // Appearance — this is the sole persisted owner of GUI visual preferences.
+    pub theme: String,
+    pub appearance: String,
+    /// v0.9.49: the MATERIAL STYLE — the physical character of the
+    /// surfaces ("default" — the historical opaque Sakura surfaces, the
+    /// shipped baseline / "aero" — translucent theme-tinted glass /
+    /// "aqua" — glossy polished enamel). Independent of the theme slug
+    /// and the appearance mode: the material says WHAT the surfaces are
+    /// made of, the theme says their colours, and every combination
+    /// resolves.
+    pub material_style: String,
+    /// v0.9.54: which ANIMATION FAMILY the waterfalls fly — "flower"
+    /// (the historical falling blossoms, the default), "bubble"
+    /// (glossy bubbles rising from the bottom edge to the top) or
+    /// "blink" (random stars and meteor streaks flashing across the
+    /// surface). ONE choice speaks for BOTH waterfall surfaces (the
+    /// sidebar island's and the content panel's): they are one
+    /// waterfall system. The v0.9.49 TRANSPARENCY percentage retired
+    /// with its slider this release (a field report: "remove the
+    /// transparency slider from the settings and just apply 50% on
+    /// both Aqua and Aero") — the material engine flies the fixed 50%
+    /// for Aero and Aqua now (see theme::material's
+    /// MATERIAL_TRANSPARENCY_PERCENT).
+    pub waterfall_animation: String,
+    /// UI language: "en" (English) or "fa" (Persian, RTL).
+    pub language: String,
+    pub ui_scale: f32,
+    pub ui_density: String,
+    pub font_family: String,
+    pub font_size: u8,
+    pub line_height: f32,
+    /// v0.3.6: use the desktop environment's own title bar instead of the
+    /// borderless Sakura chrome.
+    pub use_native_title_bars: bool,
+    pub custom_window_controls: bool,
+    pub window_control_size: u8,
+    pub window_control_gap: u8,
+    pub window_control_alignment: String,
+    pub window_control_order: String,
+    pub rainbow_window_controls: bool,
+    pub window_control_style: String,
+    pub custom_window_icon_set: String,
+    pub animation_level: String,
+    /// v0.9.48: "Reduce motion" now governs the UI MICRO-animations
+    /// alone — dropdown open/close, the sidebar's hide/unhide slide and
+    /// the button motion turn instant while the falling-blossom
+    /// waterfalls keep speaking through their own controls (a field
+    /// report re-assigned its scope).
+    pub reduced_motion: bool,
+    /// v0.9.48: the SIDEBAR island's waterfall toggle — one of the two
+    /// per-surface switches that replaced the v0.9.46 master
+    /// `blossom_rain` gate ("options to turn the waterfall in the
+    /// sidebar and in the content page on and off separately").
+    /// Gated by the animation level's OFF rung (a hard master gate);
+    /// the level select writes it as a preset.
+    pub sidebar_waterfall: bool,
+    /// v0.9.48: the CONTENT panel's waterfall toggle — the same per-
+    /// surface switch for the content page's own midground.
+    pub content_waterfall: bool,
+    /// v0.9.46→v0.9.48 LEGACY: the retired master rain gate, kept
+    /// deserializable for ONE release so a stored v0.9.46/v0.9.47
+    /// `blossom_rain = false` folds onto BOTH per-surface toggles in
+    /// the schema-8 migration. Never written back (skip_serializing),
+    /// never read past `validate()`.
+    #[serde(default, skip_serializing)]
+    pub blossom_rain: bool,
+    // v0.9.53: the `petal_physics` switch (the v0.9.46 window-shake
+    // blossom swing) is RETIRED — a field report measured the waterfalls
+    // at a 5–10 fps crawl and asked for the physics to be deleted
+    // outright, "both in the settings and in the code"; the flight is a
+    // baked CSS animation now (see ui/petals.rs). A stored v0.9.52 file's
+    // stray `petal_physics` key folds harmlessly into the flattened
+    // extra map, exactly like every other retired field.
+
+    // ── v0.9.71: the install flow's scheduled update check ───────────
+    /// How often the app looks for a newer GitHub release at startup:
+    /// 0 = never (an explicit choice), else one of 1 / 3 / 5 / 7 days.
+    /// v1.1.1: ships at 1 (daily) — the v0.9.71 report's own "به صورت
+    /// دیفالت هم هیچوقت عه" is superseded by the new one («اون pop up که
+    /// باید برای گفتن اینکه چیا اپدیت شده رو هم نشون نمیده»): a check
+    /// that never runs by default can never pop the what's-new list. The
+    /// install dialog's "Keep updated" dropdown owns the choice; a launch
+    /// whose stored stamp is older than the interval runs the check quietly.
+    pub update_check_interval_days: u64,
+    /// When the scheduled check last completed (unix seconds, 0 = never).
+    /// Written only after a check ANSWERED (up to date, no releases, or a
+    /// found release) — a network failure leaves the stamp alone so the
+    /// next launch retries instead of silently skipping a day.
+    pub update_last_checked_unix: i64,
+
+    /// v0.9.95: the TUI's NOT-INSTALLED setup gate marker — the user
+    /// answered the terminal frontend's first-run gate (the Live action)
+    /// while the program was not installed on the machine, so the gate
+    /// stays closed on later launches until an install changes the state
+    /// the gate asks about. TUI-owned exactly like `tui_glyph_mode`; the
+    /// GUI never edits or displays this field (its own first-run wizard
+    /// rides the launcher's setup record instead).
+    #[serde(default)]
+    pub tui_setup_answered: bool,
+
+    // ── v0.9.77: the sound island (shared by both frontends since v0.9.83:
+    // the GUI Sound island and the TUI Sound settings category) ────────
+    /// Master volume percent for event sounds, 0..100. 0 is a hard mute
+    /// (nothing is spawned at all); 100 plays the theme's own level; the
+    /// range between attenuates the sample in dB (see
+    /// [`crate::services::sound`]). The slider in the Appearance page's
+    /// Sound island owns the choice.
+    pub sound_volume_percent: u64,
+    /// Click/toggle feedback sounds — the island's own row, so the click
+    /// family can be silenced ALONE while completions keep speaking (the
+    /// field report: "باید بشه جدا جدا صدا های مختلف سیستم رو خاموش کرد
+    /// مثلا صدای کلیک رو بشه جدا خاموش کرد"). v0.9.79: ships OFF by
+    /// default («به صورت دیفالت صدای کلیک رو خاموش کنی»); the toggle
+    /// turns the family back on.
+    pub sound_click_enabled: bool,
+    /// Completion sounds for finished background jobs — a config fetch, a
+    /// mirror speed test, a speed test, an installed update. ON by
+    /// default (the field report: "به صورت دیفالت ... صدای تموم شدن یه
+    /// پروسس روشن باشه پخشش").
+    pub sound_completion_enabled: bool,
+    /// notify-send desktop notifications for finished background jobs.
+    /// v0.9.78: ON by default — the v0.9.77 report round two turned the
+    /// shipped-off choice around («فقط ایندفعه نوتفیکیشن رو روشن کن به
+    /// صورت دیفالت دفعه ی قبلی خاموش بود و خب خوب نیست"). When on, a
+    /// finished background job posts a system notification naming the
+    /// section, and the notification rides its own choosable sound.
+    pub sound_notify_enabled: bool,
+    /// v0.9.78: per-event sound CHOICE — event key (see
+    /// [`crate::services::sound::SoundEvent::event_key`]) → a catalog
+    /// sound name OR, since v0.9.79, an absolute path to the user's own
+    /// picked audio file (the «کاستوم» button's pick, played verbatim).
+    /// An empty map (the shipped default) rides each event's own
+    /// freedesktop id with the availability-aware fallback; the customize
+    /// page writes user choices here (the report: «از اینجا میشه صدا
+    /// انتخواب کرد برای هر بخش مثلا صدا برای نوتفیکیشن یا صدا برای کلیک»).
+    #[serde(default)]
+    pub sound_event_sounds: BTreeMap<String, String>,
+    /// v0.9.78: per-event volume percent on top of the master slider —
+    /// event key → 0..100 (missing = 100). 0 is that one event's hard
+    /// mute (the report: «توی همین صفحه هم میشه جدا جدا تنظیم کرد volium
+    /// هر صدایی رو").
+    #[serde(default)]
+    pub sound_event_volumes: BTreeMap<String, u64>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            schema_version: 8,
+            extra: BTreeMap::new(),
+            interval_secs: 5,
+            history_window: 20,
+            probe_timeout_secs: 2,
+            degraded_rtt_ms: 150,
+            max_parallel_probes: 12,
+            ip_refresh_interval_secs: 30,
+            dns_test_host: "example.com".into(),
+            ip_family: "auto".into(),
+            privacy_mode: false,
+            use_proxy_for_tests: false,
+            proxy_url: String::new(),
+            speedtest_proxy_mode: "off".into(),
+            proxy_prefixes: Vec::new(),
+            scan_global_providers: true,
+            scan_global_sites: true,
+            scan_inside_providers: true,
+            scan_inside_sites: true,
+            scan_global_mirrors: true,
+            scan_inside_mirrors: true,
+            ssh_key_backup: false,
+            default_interface: "gui".into(),
+            tui_glyph_mode: "unicode".into(),
+            tui_terminal_background_light: "custom".into(),
+            tui_terminal_background_dark: "custom".into(),
+            theme: "violet-purple".into(),
+            appearance: "dark".into(),
+            // v0.9.49→v0.9.103: the material ships as AQUA (the glossy
+            // polished enamel — the report: «سبک متریال اکوا باشه … به
+            // صورت دیفالت هم از این به بعد باید این تنظیمات روشن باشه»).
+            // Aero and Aqua fly the FIXED 50% material transparency since
+            // v0.9.54 (the slider retired — see
+            // MATERIAL_TRANSPARENCY_PERCENT). The shipped-default trio of
+            // this release: waterfall_animation "flower" (گلبرگ) and
+            // window_control_style "normal" were already the defaults and
+            // stay pinned exactly as they are.
+            material_style: "aqua".into(),
+            // v0.9.54: the waterfalls ship as the historical Flower
+            // family (the falling blossoms) — the Animation picker
+            // re-cuts the stream at once when the choice changes.
+            waterfall_animation: "flower".into(),
+            language: "en".into(),
+            ui_scale: 1.0,
+            ui_density: "normal".into(),
+            // v0.4.0: when custom fonts are bundled into the binary they are
+            // the default family; otherwise the pure system stack is used.
+            font_family: if cfg!(embedded_custom_fonts) {
+                "custom".into()
+            } else {
+                "system".into()
+            },
+            font_size: 18,
+            line_height: 1.45,
+            use_native_title_bars: false,
+            // Sakura custom window controls are the default on supported desktop targets.
+            custom_window_controls: true,
+            // v0.5.2: the default chrome grew up — 40px buttons with 16px gaps
+            // in a close-first order, matching the spacing scale of the rest of
+            // the UI instead of the old cramped 24px cluster.
+            window_control_size: 40,
+            window_control_gap: 16,
+            window_control_alignment: "center".into(),
+            window_control_order: "close-maximise-minimise".into(),
+            rainbow_window_controls: false,
+            // v0.9.51: the default family is the historical sakura ✿ look,
+            // renamed to "normal" (see the allowlist note above).
+            window_control_style: "normal".into(),
+            custom_window_icon_set: "flower".into(),
+            // v0.9.48: the ladder is re-cut — full (everything, the
+            // default) / half (the content waterfall falls silent) /
+            // minimum (both waterfalls off, the necessary UI animations
+            // stay) / off (everything off) — and the two per-surface
+            // waterfall switches ship ON alongside.
+            animation_level: "full".into(),
+            reduced_motion: false,
+            sidebar_waterfall: true,
+            content_waterfall: true,
+            // The legacy master gate defaults ON — its OFF value only
+            // ever arrives from a stored v0.9.46/v0.9.47 file.
+            blossom_rain: true,
+            // v0.9.71→v1.1.1: the scheduled check ships DAILY (it used to
+            // ship "هیچ‌وقت", so the what's-new popup could never appear),
+            // and no check has run yet.
+            update_check_interval_days: 1,
+            update_last_checked_unix: 0,
+            // v0.9.77: the sound island ships with a comfortable master
+            // volume, completion feedback ON (the report's own default:
+            // "صدای تموم شدن یه پروسس روشن باشه پخشش"). v0.9.78: the
+            // notify-send bridge ships ON too (the report round two:
+            // "فقط ایندفعه نوتفیکیشن رو روشن کن به صورت دیفالت") and the
+            // per-event choice/volume maps ship EMPTY — every event starts
+            // on its own freedesktop id at the master's level. v0.9.79:
+            // the click family ships OFF («به صورت دیفالت صدای کلیک رو
+            // خاموش کنی») — its toggle turns it back on.
+            sound_volume_percent: 60,
+            sound_click_enabled: false,
+            sound_completion_enabled: true,
+            sound_notify_enabled: true,
+            sound_event_sounds: BTreeMap::new(),
+            sound_event_volumes: BTreeMap::new(),
+            // v0.9.95: the TUI's not-installed gate has not been answered.
+            tui_setup_answered: false,
+        }
+    }
+}
+
+impl Settings {
+    /// Defaults with the UI language suggested by the system locale — a
+    /// Persian system starts in Persian without touching an explicit choice.
+    pub fn default_for_system() -> Self {
+        let mut settings = Self::default();
+        settings.language = crate::platform::system_language_code().into();
+        settings
+    }
+
+    /// v0.9.55: the MATERIAL PRESET (a field report: "when the material
+    /// changes I think several other settings should change with it") —
+    /// RETIRED in v0.9.80 by the report's own re-cut: «الان تغیر متریال
+    /// باعث تغیر چندتا تنظیمات دیگه میشه اینو هم عوض کن که دیگه تنظیمات
+    /// دیگه رو عوض نکنه» — picking a material now writes the material
+    /// ALONE; the waterfall family and the window-control family keep
+    /// whatever the user set (validate() keeps guarding their own
+    /// allowlists). The method stays as the ONE defensive writer every
+    /// picker (Settings + the setup screen) routes through — the slug
+    /// folds onto "default" exactly like validate()'s allowlist.
+    pub fn apply_material_preset(&mut self, material: &str) {
+        // Unknown slugs fold onto "default" before the write, so the
+        // writer never persists an invalid material (the UI only feeds
+        // it the three dropdown values; this is the defensive arm
+        // mirroring validate()'s allowlist).
+        let material = match material {
+            "aero" | "aqua" => material,
+            _ => "default",
+        };
+        self.material_style = material.into();
+    }
+
+    pub fn validate(&mut self) {
+        // Schema 3 changes the initial chrome policy: custom Sakura controls are
+        // enabled by default. Schema 2 could not actually enable them because the
+        // runtime capability gate was closed, so its stored `false` was not a
+        // meaningful user opt-out. Explicit choices made after schema 3 persist.
+        if self.schema_version < 3 {
+            self.custom_window_controls = true;
+            self.schema_version = 3;
+        }
+        // v0.5.2: schema 4 retires the old cramped control geometry. The
+        // pre-schema-4 values (24px buttons, 2px gaps, minimise-first order)
+        // were never a deliberate user choice — they shipped as defaults — so
+        // older configs migrate onto the new 40px / 16px / close-first layout.
+        // Adjustments made after this update persist untouched.
+        if self.schema_version < 4 {
+            self.window_control_size = 40;
+            self.window_control_gap = 16;
+            self.window_control_order = "close-maximise-minimise".into();
+            self.schema_version = 4;
+        }
+        // v0.9.13: schema 5 retires the TUI glyph "auto" detection mode and
+        // repaints the Dark terminal background. Both shipped v0.9.12 values
+        // were DEFAULTS, never deliberate choices: "auto" was a detection
+        // nobody asked for, and the transparent Dark background made the
+        // light/dark toggle flip the painting on and off instead of just
+        // flipping the palette. Stored "unicode"/"ascii" glyph choices and
+        // stored "custom" backgrounds persist untouched; only the two
+        // shipped v0.9.12 defaults migrate.
+        if self.schema_version < 5 {
+            if !matches!(self.tui_glyph_mode.as_str(), "unicode" | "ascii") {
+                self.tui_glyph_mode = "unicode".into();
+            }
+            if self.tui_terminal_background_dark == "default" {
+                self.tui_terminal_background_dark = "custom".into();
+            }
+            self.schema_version = 5;
+        }
+        // v0.9.42: schema 6 flips the factory default theme. "crystal-rose"
+        // (the Wedding Rose palette) shipped as THE default since the
+        // beginning — a stored "crystal-rose" is the untouched factory
+        // value, never a deliberate pick, so it migrates onto the new
+        // default "violet-purple" (a field report: "Wedding Rose is not
+        // a good default"). Every OTHER stored theme is an explicit
+        // choice and persists untouched; Wedding Rose itself stays in
+        // the catalogue for anyone who wants it back.
+        if self.schema_version < 6 {
+            if self.theme == "crystal-rose" {
+                self.theme = "violet-purple".into();
+            }
+            self.schema_version = 6;
+        }
+        // v0.9.44: schema 7 renames the theme — "anta-baka" became
+        // "solar-fury" (same "Solar Fury" palette, only the name
+        // changed: a field report, "rename the anta baka theme to
+        // Solar Fury — it's prettier"). Unlike schema 6 this is NOT a
+        // default flip: the stored slug is a rename, so EVERY stored
+        // "anta-baka" — default or a deliberate pick alike — maps onto
+        // the new slug and the exact same colours; every other theme
+        // persists untouched.
+        if self.schema_version < 7 {
+            if self.theme == "anta-baka" {
+                self.theme = "solar-fury".into();
+            }
+            self.schema_version = 7;
+        }
+        // v0.9.48: schema 8 re-cuts the animation ladder and splits the
+        // v0.9.46 master rain gate into the two per-surface waterfall
+        // toggles. The old level values were never ambiguous user
+        // semantics, just the retired vocabulary: "normal" maps onto
+        // the new default "full", "reduced" (the calmer-cadence rung)
+        // maps onto "half" (the closest new "less motion" step), and
+        // "off" keeps its name. A stored `blossom_rain = false` folds
+        // onto BOTH toggles; a stored `true` (or an older file without
+        // the key, which deserialises onto the default ON) leaves the
+        // toggles at their shipped ON.
+        if self.schema_version < 8 {
+            match self.animation_level.as_str() {
+                "normal" => self.animation_level = "full".into(),
+                "reduced" => self.animation_level = "half".into(),
+                _ => {}
+            }
+            if !self.blossom_rain {
+                self.sidebar_waterfall = false;
+                self.content_waterfall = false;
+            }
+            self.schema_version = 8;
+        }
+        // v0.9.53: the retired `petal_physics` switch never ships back.
+        // The field left the struct with the physics itself (a field
+        // report: "remove the physics from it, both in the settings and
+        // in the code"), and the flattened extra map would otherwise
+        // round-trip the dead key forever — strip it on the first
+        // validate() so the stored file self-heals on its next save.
+        self.extra.remove("petal_physics");
+        // v0.9.34: the Sakura chrome is ALWAYS the built-in one. The
+        // native-title preference retired together with its Settings rows:
+        // on the platforms that can host the borderless chrome the window
+        // is borderless with the built-in sakura controls for good;
+        // everywhere else the native frame stays the only mode. (v0.4.2–
+        // v0.9.33 knew three chrome states — built-in, native, both off —
+        // and only normalised the legacy "both on" corner; every stored
+        // preference now migrates onto the fixed built-in policy.)
+        if crate::platform::custom_window_controls_supported() {
+            self.use_native_title_bars = false;
+            self.custom_window_controls = true;
+        } else {
+            // Without the borderless adapter the native frame is the only mode.
+            self.use_native_title_bars = true;
+            self.custom_window_controls = false;
+        }
+        self.interval_secs = self.interval_secs.clamp(2, 60);
+        self.history_window = self.history_window.clamp(3, 200);
+        self.probe_timeout_secs = self.probe_timeout_secs.clamp(1, 15);
+        self.degraded_rtt_ms = self.degraded_rtt_ms.clamp(10, 5000);
+        self.max_parallel_probes = self.max_parallel_probes.clamp(1, 12);
+        self.ip_refresh_interval_secs = self.ip_refresh_interval_secs.clamp(10, 600);
+        // v0.9.71: the scheduled-check interval snaps onto its five rungs
+        // (never / 1 / 3 / 5 / 7 days) — a hand-edited value never survives
+        // as a schedule the dialog cannot show.
+        // v0.9.77: the sound island's own clamps — volume is a percent
+        // (anything above 100 reads as 100), the three switches are
+        // booleans and need no folding. v0.9.78: the per-event maps fold
+        // the same way — every volume clamps to 100 (0 is KEPT: a zero
+        // is that one event's own hard mute, not a blank), and a blank
+        // binding name drops out (an empty choice reads as the default).
+        self.sound_volume_percent = self.sound_volume_percent.min(100);
+        for volume in self.sound_event_volumes.values_mut() {
+            *volume = (*volume).min(100);
+        }
+        self.sound_event_sounds.retain(|_, name| !name.trim().is_empty());
+        self.update_check_interval_days = match self.update_check_interval_days {
+            0 | 1 | 3 | 5 | 7 => self.update_check_interval_days,
+            other if other > 7 => 7,
+            other if other > 5 => 5,
+            other if other > 3 => 3,
+            other if other > 1 => 1,
+            _ => 0,
+        };
+        // The stamp is a unix timestamp; a nonsense negative folds to
+        // "never checked".
+        self.update_last_checked_unix = self.update_last_checked_unix.max(0);
+        self.font_size = self.font_size.clamp(11, 20);
+        self.window_control_size = self.window_control_size.clamp(18, 40);
+        self.window_control_gap = self.window_control_gap.clamp(0, 16);
+        self.ui_scale = if self.ui_scale.is_finite() {
+            self.ui_scale.clamp(0.80, 1.40)
+        } else {
+            1.0
+        };
+        self.line_height = if self.line_height.is_finite() {
+            self.line_height.clamp(1.20, 1.80)
+        } else {
+            1.45
+        };
+
+        // v0.4.3: "system" follows the desktop's light/dark preference at
+        // runtime; unknown values still fall back to the dark default.
+        if !matches!(self.appearance.as_str(), "dark" | "light" | "system") {
+            self.appearance = "dark".into();
+        }
+        // v0.9.49: the material style allowlist — Default / Aero / Aqua.
+        // Unknown stored values (including a retired future slug) fold
+        // back onto the Default baseline, exactly like the theme fallback.
+        if !matches!(self.material_style.as_str(), "default" | "aero" | "aqua") {
+            self.material_style = "default".into();
+        }
+        // v0.9.54→v0.9.98: the waterfall ANIMATION FAMILY allowlist —
+        // flower / bubble / blink / rain / snow (the v0.9.98 "cats"
+        // slug left the list in v0.9.100 with the whole family).
+        // Unknown stored values fold back onto the historical flower
+        // default.
+        if !matches!(
+            self.waterfall_animation.as_str(),
+            "flower" | "bubble" | "blink" | "rain" | "snow"
+        ) {
+            self.waterfall_animation = "flower".into();
+        }
+        // v0.9.54: the retired `transparency` percentage (the v0.9.49
+        // slider) never ships back — the material engine flies the FIXED
+        // 50% for Aero and Aqua now (a field report: "remove the
+        // transparency slider from the settings and just apply 50% on
+        // both Aqua and Aero — I think it turns out better"). A stored
+        // v0.9.53 file's stray key folds harmlessly into the flattened
+        // extra map, exactly like every other retired field — strip it on
+        // the first validate() so the stored file self-heals on its next
+        // save.
+        self.extra.remove("transparency");
+        if !matches!(self.language.as_str(), "en" | "fa") {
+            self.language = "en".into();
+        }
+        if !matches!(
+            self.ui_density.as_str(),
+            "compact" | "normal" | "comfortable"
+        ) {
+            self.ui_density = "normal".into();
+        }
+        if !matches!(
+            self.font_family.as_str(),
+            "system" | "sans" | "serif" | "mono" | "custom"
+        ) {
+            self.font_family = "system".into();
+        }
+        // "custom" only exists while fonts are actually bundled; a build
+        // without assets/custom_fonts falls back to the system stack.
+        if self.font_family == "custom" && !cfg!(embedded_custom_fonts) {
+            self.font_family = "system".into();
+        }
+        // Preserve the user's choice; the platform adapter only gates targets
+        // whose native borderless move/resize integration is not implemented.
+        if !matches!(
+            self.window_control_alignment.as_str(),
+            "left" | "center" | "right"
+        ) {
+            self.window_control_alignment = "center".into();
+        }
+        if !matches!(
+            self.window_control_order.as_str(),
+            "minimise-maximise-close" | "close-maximise-minimise" | "maximise-minimise-close"
+        ) {
+            self.window_control_order = "minimise-maximise-close".into();
+        }
+        // v0.3.3: the rainbow control mode is gone; legacy configs that
+        // still carry it fall back to the flower family's successor (the
+        // flag itself is unused).
+        if self.window_control_style == "rainbow" {
+            self.window_control_style = "normal".into();
+        }
+        self.rainbow_window_controls = false;
+        // v0.9.51: the window-control FAMILY allowlist is re-cut (a field
+        // report: "in control style we should have three modes — normal /
+        // classic / traffic light — and the MATERIAL then restyles each
+        // family: normal + aqua takes a glossy button look; the style
+        // changes the buttons' MODE, not itself"). "normal" is the
+        // historical sakura ✿ look (the v0.9.45 "flower" value folds onto
+        // it), "classic" is the Windows-style caption-button family (the
+        // v0.9.50 Aero-only windows family promoted to a persisted
+        // choice) and "traffic" is the macOS traffic-light family (the
+        // v0.9.45 "mac" value folds onto it). Every retired legacy value
+        // — square / round / custom, and the rainbow arm above — still
+        // normalises onto the "normal" default exactly as the
+        // blueprint's family standard demands. The material
+        // (Default / Aero / Aqua) repaints whichever family is active; it
+        // never replaces the choice.
+        if self.window_control_style == "flower" {
+            self.window_control_style = "normal".into();
+        }
+        if self.window_control_style == "mac" {
+            self.window_control_style = "traffic".into();
+        }
+        if !matches!(
+            self.window_control_style.as_str(),
+            "normal" | "classic" | "traffic"
+        ) {
+            self.window_control_style = "normal".into();
+        }
+        if !matches!(
+            self.custom_window_icon_set.as_str(),
+            "flower" | "geometric" | "minimal"
+        ) {
+            self.custom_window_icon_set = "flower".into();
+        }
+        if !matches!(
+            self.animation_level.as_str(),
+            "full" | "half" | "minimum" | "off"
+        ) {
+            self.animation_level = "full".into();
+        }
+        if !matches!(self.ip_family.as_str(), "auto" | "ipv4" | "ipv6") {
+            self.ip_family = "auto".into();
+        }
+        if !matches!(
+            self.speedtest_proxy_mode.as_str(),
+            "off" | "failed" | "everything"
+        ) {
+            self.speedtest_proxy_mode = "off".into();
+        }
+        // Multi-frontend: the saved default interface must be one of the two
+        // shipped frontends; anything unknown falls back to the GUI default.
+        if !matches!(self.default_interface.as_str(), "gui" | "tui") {
+            self.default_interface = "gui".into();
+        }
+        // v0.9.96: a single-frontend build IS its frontend — the saved
+        // default can never point at the sibling the AppImage does not
+        // carry (the report: a stale "tui" value surviving from an
+        // earlier full install «ممکنه بعدا مشکل ایجاد کنه»). The full
+        // build keeps whatever the user chose; validate() normalises the
+        // value on every load, so the very next run of a single-frontend
+        // build repairs a stale saved choice by itself.
+        match crate::cli::BUILD_VARIANT {
+            crate::cli::BuildVariant::GuiOnly => self.default_interface = "gui".into(),
+            crate::cli::BuildVariant::TuiOnly => self.default_interface = "tui".into(),
+            crate::cli::BuildVariant::Both => {}
+        }
+        // TUI glyph mode is a terminal-only preference; the v0.9.13 choice
+        // is a plain on/off — "unicode" (off, the default) or "ascii" (on).
+        // The retired "auto" value and anything unknown reset to Unicode.
+        if !matches!(self.tui_glyph_mode.as_str(), "unicode" | "ascii") {
+            self.tui_glyph_mode = "unicode".into();
+        }
+        // v0.9.12: the per-appearance terminal background choices. Unknown
+        // values fall back to that appearance's shipped default (v0.9.13:
+        // BOTH appearances ship "custom" — the light/dark toggle flips the
+        // palette, never the painting).
+        if !matches!(
+            self.tui_terminal_background_light.as_str(),
+            "custom" | "default"
+        ) {
+            self.tui_terminal_background_light = "custom".into();
+        }
+        if !matches!(
+            self.tui_terminal_background_dark.as_str(),
+            "custom" | "default"
+        ) {
+            self.tui_terminal_background_dark = "custom".into();
+        }
+
+        self.proxy_url = self.proxy_url.trim().to_string();
+        // Never persist proxy credentials in ordinary TOML settings. Until the
+        // platform credential-store adapter is available, retain only the endpoint.
+        if let Ok(mut proxy) = url::Url::parse(&self.proxy_url) {
+            if !proxy.username().is_empty() || proxy.password().is_some() {
+                let _ = proxy.set_username("");
+                let _ = proxy.set_password(None);
+                self.proxy_url = proxy.to_string();
+            }
+        }
+        // v0.9.81: the proxy prefixes' SHAPE — trimmed fields, junk rows
+        // dropped, one of the four schemes, and EXACTLY ONE default while
+        // the list is non-empty (first marked wins; none marked promotes
+        // the first). `proxy_url` itself is deliberately untouched here:
+        // the TUI's own bare-URL field still writes it directly, and only
+        // the GUI's prefix flows run the compose mirror below.
+        self.proxy_prefixes.retain(|prefix| {
+            !prefix.name.trim().is_empty() && !prefix.host.trim().is_empty()
+        });
+        let mut default_seen = false;
+        for prefix in &mut self.proxy_prefixes {
+            prefix.name = prefix.name.trim().to_string();
+            prefix.host = prefix.host.trim().to_string();
+            prefix.port = prefix.port.trim().to_string();
+            if prefix.port.chars().all(|c| c.is_ascii_digit()) && prefix.port.len() > 5 {
+                prefix.port = String::new();
+            }
+            if !prefix.port.chars().all(|c| c.is_ascii_digit()) {
+                prefix.port = String::new();
+            }
+            if !matches!(
+                prefix.proxy_type.as_str(),
+                "http" | "https" | "socks5" | "socks4"
+            ) {
+                prefix.proxy_type = "http".into();
+            }
+            if prefix.icon.trim().is_empty() {
+                prefix.icon = "✿".into();
+            }
+            if prefix.is_default {
+                if default_seen {
+                    prefix.is_default = false;
+                } else {
+                    default_seen = true;
+                }
+            }
+        }
+        if !default_seen && !self.proxy_prefixes.is_empty() {
+            self.proxy_prefixes[0].is_default = true;
+        }
+        self.dns_test_host = self.dns_test_host.trim().to_string();
+        if self.dns_test_host.is_empty() {
+            self.dns_test_host = "example.com".into();
+        }
+    }
+
+    /// v0.9.81: mirror the DEFAULT proxy prefix's endpoint into
+    /// `proxy_url` — the one place the saved prefixes and the legacy single
+    /// URL field agree. Returns whether the URL changed. With NO default
+    /// prefix the URL is left exactly as it is (the TUI's bare-URL flow
+    /// and a prefix-less config both survive untouched).
+    pub fn apply_default_proxy_prefix(&mut self) -> bool {
+        let composed = self
+            .proxy_prefixes
+            .iter()
+            .find(|prefix| prefix.is_default)
+            .map(|prefix| prefix.endpoint())
+            .unwrap_or_else(|| self.proxy_url.clone());
+        if composed != self.proxy_url {
+            self.proxy_url = composed;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// v0.9.81: the GUI's one-shot import — an older config that only has
+    /// the bare `proxy_url` (written by the TUI or a pre-0.9.81 GUI)
+    /// becomes one saved prefix named "Default", already the default.
+    /// Returns whether the list changed (the caller persists + recomposes).
+    pub fn import_bare_proxy_url_as_prefix(&mut self) -> bool {
+        if !self.proxy_prefixes.is_empty() {
+            return false;
+        }
+        if self.proxy_url.trim().is_empty() {
+            return false;
+        }
+        let mut prefix = ProxyPrefix::from_endpoint(&self.proxy_url);
+        if prefix.host.is_empty() {
+            return false;
+        }
+        prefix.id = format!(
+            "px{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|stamp| stamp.as_millis())
+                .unwrap_or_default()
+        );
+        prefix.name = "Default".into();
+        prefix.icon = "✿".into();
+        prefix.is_default = true;
+        self.proxy_prefixes.push(prefix);
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_gui_defaults_enable_builtin_flower_window_controls() {
+        let settings = Settings::default();
+        assert!(settings.custom_window_controls);
+        assert_eq!(settings.window_control_style, "normal");
+        assert_eq!(settings.custom_window_icon_set, "flower");
+        assert!(!settings.use_native_title_bars);
+    }
+
+    /// v0.9.71 -> v1.1.1: the scheduled check ships DAILY, an old settings file loads
+    /// with the new fields defaulted, the five rungs survive validate(),
+    /// a hand-edited value snaps onto them, and the stamp round-trips.
+    #[test]
+    fn the_scheduled_update_check_defaults_to_daily_and_snaps_its_rungs() {
+        let defaults = Settings::default();
+        assert_eq!(defaults.update_check_interval_days, 1);
+        assert_eq!(defaults.update_last_checked_unix, 0);
+        // A stored file from before v0.9.71 simply gains the defaults.
+        let legacy: Settings = toml::from_str("schema_version = 8\n").unwrap();
+        assert_eq!(legacy.update_check_interval_days, 1);
+        assert_eq!(legacy.update_last_checked_unix, 0);
+        // The five rungs survive; hand-edited values snap onto them.
+        for (stored, snapped) in [
+            (0u64, 0u64),
+            (1, 1),
+            (3, 3),
+            (5, 5),
+            (7, 7),
+            (2, 1),
+            (4, 3),
+            (6, 5),
+            (9, 7),
+            (30, 7),
+        ] {
+            let mut settings = Settings::default();
+            settings.update_check_interval_days = stored;
+            settings.validate();
+            assert_eq!(settings.update_check_interval_days, snapped);
+        }
+        // The stamp survives validation and a storage round-trip; a
+        // nonsense negative folds to "never checked".
+        let mut settings = Settings::default();
+        settings.update_last_checked_unix = 1_700_000_000;
+        settings.validate();
+        assert_eq!(settings.update_last_checked_unix, 1_700_000_000);
+        let reloaded: Settings =
+            toml::from_str(&toml::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(reloaded.update_last_checked_unix, 1_700_000_000);
+        settings.update_last_checked_unix = -5;
+        settings.validate();
+        assert_eq!(settings.update_last_checked_unix, 0);
+    }
+
+    #[test]
+    fn new_gui_defaults_use_the_large_close_first_control_cluster() {
+        // v0.5.2: 40px buttons, 16px gaps, close first.
+        let settings = Settings::default();
+        assert_eq!(settings.window_control_size, 40);
+        assert_eq!(settings.window_control_gap, 16);
+        assert_eq!(settings.window_control_order, "close-maximise-minimise");
+    }
+
+    #[test]
+    fn schema_three_migrates_onto_the_new_control_geometry() {
+        let mut settings: Settings = toml::from_str(
+            "schema_version = 3\nwindow_control_size = 24\nwindow_control_gap = 2\n",
+        )
+        .unwrap();
+        settings.validate();
+        // v0.9.13: schema 5 carries the migration further (TUI glyph and
+        // terminal-background defaults), and v0.9.42's schema 6 carries
+        // the default-theme flip — so the version lands on 6.
+        assert_eq!(settings.schema_version, 8);
+        assert_eq!(settings.window_control_size, 40);
+        assert_eq!(settings.window_control_gap, 16);
+        assert_eq!(settings.window_control_order, "close-maximise-minimise");
+    }
+
+    #[test]
+    fn schema_four_preserves_explicit_control_geometry() {
+        let mut settings: Settings = toml::from_str(
+            "schema_version = 4\nwindow_control_size = 26\nwindow_control_gap = 8\nwindow_control_order = \"minimise-maximise-close\"\n",
+        )
+        .unwrap();
+        settings.validate();
+        assert_eq!(settings.schema_version, 8);
+        assert_eq!(settings.window_control_size, 26);
+        assert_eq!(settings.window_control_gap, 8);
+        assert_eq!(settings.window_control_order, "minimise-maximise-close");
+    }
+
+    #[test]
+    fn schema_two_defaults_migrate_to_enabled_custom_controls() {
+        let mut settings: Settings =
+            toml::from_str("schema_version = 2\ncustom_window_controls = false\n").unwrap();
+        settings.validate();
+        assert_eq!(settings.schema_version, 8);
+        assert!(settings.custom_window_controls);
+    }
+
+    #[test]
+    fn schema_three_preserves_an_explicit_custom_controls_opt_out() {
+        // v0.9.34: the always-built-in chrome policy retired the opt-out —
+        // validation forces the built-in controls back on, on every platform
+        // that can host them (the schema-4 migration still only rewrites the
+        // control geometry).
+        let mut settings: Settings =
+            toml::from_str("schema_version = 3\ncustom_window_controls = false\n").unwrap();
+        settings.validate();
+        assert_eq!(settings.schema_version, 8);
+        if crate::platform::custom_window_controls_supported() {
+            assert!(settings.custom_window_controls);
+        } else {
+            assert!(!settings.custom_window_controls);
+        }
+    }
+
+    #[test]
+    fn custom_chrome_preference_survives_validation() {
+        let mut settings = Settings::default();
+        settings.custom_window_controls = true;
+        settings.validate();
+        assert!(settings.custom_window_controls);
+    }
+
+    #[test]
+    fn the_chrome_is_always_the_builtin_borderless_one() {
+        // v0.9.34: the three chrome states (built-in / native / both off)
+        // retired with the Settings rows — every stored preference, however
+        // it was toggled, migrates onto the fixed policy: built-in controls
+        // on (the window borderless) wherever the platform can host them,
+        // the native frame everywhere else.
+        if crate::platform::custom_window_controls_supported() {
+            let mut settings = Settings::default();
+            assert!(!settings.use_native_title_bars);
+            assert!(settings.custom_window_controls);
+
+            // The old "both off" state (a clean borderless window) migrates
+            // onto the built-in chrome.
+            settings.custom_window_controls = false;
+            settings.use_native_title_bars = false;
+            settings.validate();
+            assert!(settings.custom_window_controls);
+            assert!(!settings.use_native_title_bars);
+
+            // The old native-title preference migrates onto it too.
+            settings.use_native_title_bars = true;
+            settings.validate();
+            assert!(settings.custom_window_controls);
+            assert!(!settings.use_native_title_bars);
+
+            // The legacy "both on" state lands on the same built-in policy.
+            settings.custom_window_controls = true;
+            settings.use_native_title_bars = true;
+            settings.validate();
+            assert!(settings.custom_window_controls);
+            assert!(!settings.use_native_title_bars);
+        } else {
+            // Without the borderless adapter the native frame is the only mode.
+            let mut settings = Settings::default();
+            settings.use_native_title_bars = false;
+            settings.custom_window_controls = true;
+            settings.validate();
+            assert!(settings.use_native_title_bars);
+            assert!(!settings.custom_window_controls);
+        }
+    }
+
+    #[test]
+    fn a_saved_no_controls_state_migrates_onto_the_builtin_chrome() {
+        // v0.9.34: "both off" (the v0.4.2 clean-borderless state) is no
+        // longer a mode to preserve — validation migrates every saved
+        // config onto the always-built-in chrome where the platform can
+        // host it.
+        let mut settings: Settings = toml::from_str(
+            "schema_version = 3\ncustom_window_controls = false\nuse_native_title_bars = false\n",
+        )
+        .unwrap();
+        settings.validate();
+        if crate::platform::custom_window_controls_supported() {
+            assert!(!settings.use_native_title_bars);
+            assert!(settings.custom_window_controls);
+        } else {
+            assert!(settings.use_native_title_bars);
+            assert!(!settings.custom_window_controls);
+        }
+    }
+
+    #[test]
+    fn unknown_settings_survive_round_trip() {
+        let input = r#"schema_version = 3
+custom_window_controls = false
+future_option = "keep-me"
+"#;
+        let settings: Settings = toml::from_str(input).unwrap();
+        assert_eq!(
+            settings
+                .extra
+                .get("future_option")
+                .and_then(toml::Value::as_str),
+            Some("keep-me")
+        );
+        let saved = toml::to_string(&settings).unwrap();
+        assert!(saved.contains("future_option = \"keep-me\""));
+    }
+
+    #[test]
+    fn ip_family_and_ssh_backup_defaults_are_valid() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.ip_family, "auto");
+        assert!(!settings.ssh_key_backup);
+        settings.ip_family = "ipx9".into();
+        settings.validate();
+        assert_eq!(settings.ip_family, "auto");
+        settings.ip_family = "ipv6".into();
+        settings.validate();
+        assert_eq!(settings.ip_family, "ipv6");
+    }
+
+    #[test]
+    fn legacy_settings_conf_ip_family_is_migrated() {
+        // load_settings() maps the legacy key/value file onto the TOML schema.
+        let mut settings = Settings::default();
+        settings.ip_family = "ipv6".into();
+        settings.validate();
+        assert_eq!(settings.ip_family, "ipv6");
+    }
+
+    #[test]
+    fn appearance_values_are_bounded_and_allowlisted() {
+        let mut settings = Settings::default();
+        settings.ui_scale = f32::NAN;
+        settings.font_size = 250;
+        settings.window_control_style = "remote-theme-download".into();
+        settings.font_family = "url(javascript:alert(1))".into();
+        settings.validate();
+        assert_eq!(settings.ui_scale, 1.0);
+        assert_eq!(settings.font_size, 20);
+        assert_eq!(settings.window_control_style, "normal");
+        // Invalid families always fall back to the system stack.
+        assert_eq!(settings.font_family, "system");
+    }
+
+    #[test]
+    fn window_control_style_accepts_the_three_families_and_folds_every_legacy_value() {
+        // v0.9.51: "normal" / "classic" / "traffic" are the three persisted
+        // families (a field report: "in control style three modes —
+        // normal / classic / traffic light"). The v0.9.45 skins fold onto
+        // their successors — "flower" onto "normal", "mac" onto
+        // "traffic" — and every retired legacy value plus any unknown
+        // string normalises onto "normal".
+        let mut settings = Settings::default();
+        assert_eq!(settings.window_control_style, "normal");
+        settings.window_control_style = "classic".into();
+        settings.validate();
+        assert_eq!(settings.window_control_style, "classic");
+        settings.window_control_style = "traffic".into();
+        settings.validate();
+        assert_eq!(settings.window_control_style, "traffic");
+        for (legacy, folds_onto) in [
+            ("flower", "normal"),
+            ("mac", "traffic"),
+            ("square", "normal"),
+            ("round", "normal"),
+            ("custom", "normal"),
+            ("rainbow", "normal"),
+            ("nonsense", "normal"),
+        ] {
+            settings.window_control_style = legacy.into();
+            settings.validate();
+            assert_eq!(settings.window_control_style, folds_onto, "for {legacy}");
+        }
+    }
+
+    #[test]
+    fn system_appearance_mode_survives_validation() {
+        // v0.4.3: "system" is a stored mode resolved against the desktop
+        // preference at runtime; validation must keep it verbatim.
+        let mut settings = Settings::default();
+        settings.appearance = "system".into();
+        settings.validate();
+        assert_eq!(settings.appearance, "system");
+        settings.appearance = "sepia".into();
+        settings.validate();
+        assert_eq!(settings.appearance, "dark");
+    }
+
+    #[test]
+    fn default_for_system_follows_locale_variables() {
+        // The helper reads process env vars; whatever the current locale is,
+        // the result must be a language the settings schema accepts.
+        let settings = Settings::default_for_system();
+        assert!(matches!(settings.language.as_str(), "en" | "fa"));
+    }
+
+    #[test]
+    fn custom_font_family_survives_only_when_fonts_are_bundled() {
+        let mut settings = Settings::default();
+        settings.font_family = "custom".into();
+        settings.validate();
+        assert_eq!(
+            settings.font_family,
+            if cfg!(embedded_custom_fonts) {
+                "custom"
+            } else {
+                "system"
+            }
+        );
+    }
+
+    #[test]
+    fn default_interface_and_tui_glyph_mode_have_safe_defaults() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.default_interface, "gui");
+        // v0.9.13: the glyph choice is a plain on/off — "unicode" (off, the
+        // shipped default) or "ascii" (on). The retired "auto" value and
+        // anything unknown reset to Unicode.
+        assert_eq!(settings.tui_glyph_mode, "unicode");
+        settings.default_interface = "web".into();
+        settings.tui_glyph_mode = "emoji".into();
+        settings.validate();
+        // v0.9.96: an unknown value falls back to the GUI default FIRST,
+        // then the build's own variant rule applies — so the full build
+        // answers "gui" and a single-frontend build answers its own
+        // frontend whatever the junk was.
+        let expected_after_junk = match crate::cli::BUILD_VARIANT {
+            crate::cli::BuildVariant::TuiOnly => "tui",
+            _ => "gui",
+        };
+        assert_eq!(settings.default_interface, expected_after_junk);
+        assert_eq!(settings.tui_glyph_mode, "unicode");
+        settings.tui_glyph_mode = "auto".into();
+        settings.validate();
+        assert_eq!(settings.tui_glyph_mode, "unicode", "legacy auto resets");
+        settings.tui_glyph_mode = "ascii".into();
+        settings.validate();
+        assert_eq!(settings.tui_glyph_mode, "ascii");
+        settings.default_interface = "tui".into();
+        settings.validate();
+        let expected_after_choice = match crate::cli::BUILD_VARIANT {
+            crate::cli::BuildVariant::GuiOnly => "gui",
+            _ => "tui",
+        };
+        assert_eq!(settings.default_interface, expected_after_choice);
+    }
+
+    /// v0.9.96: a single-frontend build IS its frontend — validate() must
+    /// repair even a VALID stale value (a "tui" saved by an earlier full
+    /// install has no meaning inside a GUI-only AppImage), while the full
+    /// build keeps whatever the user chose. Variant-aware so the battery
+    /// stays honest under every `SAKURA_VARIANT` invocation.
+    #[test]
+    fn a_single_frontend_build_repairs_a_stale_saved_interface() {
+        let mut settings = Settings::default();
+        settings.default_interface = if crate::cli::BUILD_VARIANT
+            == crate::cli::BuildVariant::GuiOnly
+        {
+            "tui".into()
+        } else {
+            "gui".into()
+        };
+        settings.validate();
+        match crate::cli::BUILD_VARIANT {
+            crate::cli::BuildVariant::GuiOnly => {
+                assert_eq!(
+                    settings.default_interface, "gui",
+                    "a GUI-only build can never default to the TUI it does not carry"
+                );
+            }
+            crate::cli::BuildVariant::TuiOnly => {
+                assert_eq!(
+                    settings.default_interface, "tui",
+                    "a TUI-only build can never default to the GUI it does not carry"
+                );
+            }
+            crate::cli::BuildVariant::Both => {
+                // The full build honours the user's own choice — both
+                // directions stay valid exactly as before.
+                assert_eq!(settings.default_interface, "gui");
+                settings.default_interface = "tui".into();
+                settings.validate();
+                assert_eq!(settings.default_interface, "tui");
+            }
+        }
+    }
+
+    #[test]
+    fn tui_terminal_background_keeps_per_appearance_defaults() {
+        // v0.9.13: BOTH appearances ship "custom" — the light/dark toggle
+        // (Ctrl+↑/↓) flips the palette only, never the painting. Unknown
+        // values reset to custom; explicit stored choices (including
+        // "default") survive round trips verbatim.
+        let mut settings = Settings::default();
+        assert_eq!(settings.tui_terminal_background_light, "custom");
+        assert_eq!(settings.tui_terminal_background_dark, "custom");
+        settings.tui_terminal_background_light = "neon".into();
+        settings.tui_terminal_background_dark = "".into();
+        settings.validate();
+        assert_eq!(settings.tui_terminal_background_light, "custom");
+        assert_eq!(settings.tui_terminal_background_dark, "custom");
+        settings.tui_terminal_background_dark = "default".into();
+        settings.tui_terminal_background_light = "default".into();
+        settings.validate();
+        assert_eq!(settings.tui_terminal_background_light, "default");
+        assert_eq!(settings.tui_terminal_background_dark, "default");
+        // An old settings file without the keys loads with the new defaults.
+        let legacy: Settings = toml::from_str("schema_version = 5\n").unwrap();
+        assert_eq!(legacy.tui_terminal_background_light, "custom");
+        assert_eq!(legacy.tui_terminal_background_dark, "custom");
+    }
+
+    #[test]
+    fn schema5_migrates_the_v0912_shipped_tui_defaults() {
+        // A real v0.9.12 settings file carried `tui_glyph_mode = "auto"` and
+        // `tui_terminal_background_dark = "default"` because those were the
+        // SHIPPED defaults, never deliberate choices. Schema 5 rewrites the
+        // glyph mode to Unicode and repaints the dark background; explicit
+        // unicode/ascii/custom choices made after v0.9.12 persist untouched.
+        let mut v0912: Settings = toml::from_str(
+            "schema_version = 4\ntui_glyph_mode = \"auto\"\ntui_terminal_background_light = \"custom\"\ntui_terminal_background_dark = \"default\"\n",
+        )
+        .unwrap();
+        v0912.validate();
+        assert_eq!(v0912.schema_version, 8);
+        assert_eq!(v0912.tui_glyph_mode, "unicode");
+        assert_eq!(v0912.tui_terminal_background_dark, "custom");
+        // A user who explicitly picked ASCII glyphs and a transparent dark
+        // background AFTER the schema-5 update keeps both verbatim.
+        let mut explicit: Settings = toml::from_str(
+            "schema_version = 5\ntui_glyph_mode = \"ascii\"\ntui_terminal_background_dark = \"default\"\n",
+        )
+        .unwrap();
+        explicit.validate();
+        assert_eq!(explicit.tui_glyph_mode, "ascii");
+        assert_eq!(explicit.tui_terminal_background_dark, "default");
+    }
+
+    #[test]
+    fn schema_six_migrates_the_default_theme_onto_violet_purple() {
+        // v0.9.42: a real pre-v0.9.42 settings file carried
+        // `theme = "crystal-rose"` because that was the SHIPPED default,
+        // never a deliberate choice. Schema 6 rewrites it onto the new
+        // factory default "violet-purple" (a field report: "Wedding
+        // Rose is not a good default"); explicit choices of every OTHER
+        // theme persist untouched, and the factory default ships the
+        // violet palette directly.
+        let mut v0941: Settings =
+            toml::from_str("schema_version = 5\ntheme = \"crystal-rose\"\n").unwrap();
+        v0941.validate();
+        assert_eq!(v0941.schema_version, 8);
+        assert_eq!(v0941.theme, "violet-purple");
+        // A user who explicitly picked a different theme keeps it verbatim.
+        let mut explicit: Settings =
+            toml::from_str("schema_version = 5\ntheme = \"hanakage\"\n").unwrap();
+        explicit.validate();
+        assert_eq!(explicit.schema_version, 8);
+        assert_eq!(explicit.theme, "hanakage");
+        // The fresh factory default ships the violet palette at schema 6.
+        let fresh = Settings::default();
+        assert_eq!(fresh.schema_version, 8);
+        assert_eq!(fresh.theme, "violet-purple");
+    }
+
+    #[test]
+    fn schema_seven_renames_anta_baka_onto_solar_fury() {
+        // v0.9.44: "anta-baka" was renamed to "solar-fury" — the same
+        // palette, only the name (a field report: "rename the anta baka
+        // theme to Solar Fury — it's prettier; don't change the colours").
+        // Schema 7 maps EVERY stored "anta-baka" onto the new slug (unlike
+        // schema 6 this is a rename, not a default flip: a stored
+        // "anta-baka" is just as likely a deliberate pick, and the
+        // palette they chose must survive the rename); every other theme
+        // persists untouched.
+        let mut v0943: Settings =
+            toml::from_str("schema_version = 6\ntheme = \"anta-baka\"\n").unwrap();
+        v0943.validate();
+        assert_eq!(v0943.schema_version, 8);
+        assert_eq!(v0943.theme, "solar-fury");
+        // A user who explicitly picked any other theme keeps it verbatim.
+        let mut explicit: Settings =
+            toml::from_str("schema_version = 6\ntheme = \"hanakage\"\n").unwrap();
+        explicit.validate();
+        assert_eq!(explicit.schema_version, 8);
+        assert_eq!(explicit.theme, "hanakage");
+        // The renamed catalogue entry carries the SAME palette the old
+        // slug carried — every colour role byte-for-byte — and the old
+        // slug is gone from the catalogue.
+        use crate::theme::catalog::{ColorValue, themes};
+        let renamed = themes()
+            .iter()
+            .find(|theme| theme.slug == "solar-fury")
+            .expect("the renamed theme is in the catalogue");
+        assert_eq!(renamed.name, "Solar Fury");
+        assert_eq!(renamed.roles.primary, ColorValue::Hex("#D52B35"));
+        assert_eq!(renamed.roles.secondary, ColorValue::Hex("#F07832"));
+        assert_eq!(renamed.roles.label, ColorValue::Hex("#FFD166"));
+        assert_eq!(renamed.roles.ok, ColorValue::Hex("#87D787"));
+        assert_eq!(renamed.roles.warn, ColorValue::Hex("#FFD166"));
+        assert_eq!(renamed.roles.error, ColorValue::Hex("#D52B35"));
+        assert_eq!(renamed.roles.muted, ColorValue::Hex("#A69AA1"));
+        assert_eq!(renamed.roles.trunk, ColorValue::Hex("#2D2029"));
+        assert!(themes().iter().all(|theme| theme.slug != "anta-baka"));
+    }
+
+    #[test]
+    fn proxy_credentials_are_not_saved_in_plaintext_settings() {
+        let mut settings = Settings::default();
+        settings.proxy_url = "http://alice:super-secret@127.0.0.1:8080".into();
+        settings.validate();
+        assert_eq!(settings.proxy_url, "http://127.0.0.1:8080/");
+        assert!(!settings.proxy_url.contains("super-secret"));
+    }
+
+    /// v0.9.81: the saved-prefix system's whole contract — the endpoint
+    /// composition, validate()'s shape rules (junk dropped, one default,
+    /// port digits only), the `proxy_url` mirror, and the one-shot bare-URL
+    /// import that carries an older config onto the chip system.
+    #[test]
+    fn v0981_proxy_prefixes_compose_validate_and_import() {
+        use super::ProxyPrefix;
+
+        // The endpoint: scheme://host[:port], empty host stays empty.
+        let mut prefix = ProxyPrefix::default();
+        prefix.host = "127.0.0.1".into();
+        prefix.port = "2080".into();
+        prefix.proxy_type = "socks5".into();
+        assert_eq!(prefix.endpoint(), "socks5://127.0.0.1:2080");
+        prefix.port = String::new();
+        assert_eq!(prefix.endpoint(), "socks5://127.0.0.1");
+        prefix.host = String::new();
+        assert_eq!(prefix.endpoint(), "");
+
+        // validate(): junk rows dropped, ports digit-only, exactly one
+        // default (the first marked wins; none marked promotes the first).
+        let mut settings = Settings::default();
+        settings.proxy_prefixes = vec![
+            ProxyPrefix {
+                id: "a".into(),
+                name: "  Home  ".into(),
+                icon: "⚡".into(),
+                host: "127.0.0.1".into(),
+                port: "abc".into(),
+                proxy_type: "socks9".into(),
+                is_default: true,
+            },
+            ProxyPrefix {
+                id: "b".into(),
+                name: "Work".into(),
+                icon: String::new(),
+                host: "10.0.0.5".into(),
+                port: "8080".into(),
+                proxy_type: "http".into(),
+                is_default: true,
+            },
+            ProxyPrefix {
+                id: "junk".into(),
+                name: "  ".into(),
+                icon: "✿".into(),
+                host: "1.1.1.1".into(),
+                port: String::new(),
+                proxy_type: "http".into(),
+                is_default: false,
+            },
+        ];
+        settings.validate();
+        assert_eq!(settings.proxy_prefixes.len(), 2);
+        assert_eq!(settings.proxy_prefixes[0].name, "Home");
+        // A non-digit port is cleared, an unknown scheme folds to http.
+        assert_eq!(settings.proxy_prefixes[0].port, "");
+        assert_eq!(settings.proxy_prefixes[0].proxy_type, "http");
+        // The SECOND default flag was cleared — exactly one survives.
+        assert!(settings.proxy_prefixes[0].is_default);
+        assert!(!settings.proxy_prefixes[1].is_default);
+        // An empty icon heals onto the first preset.
+        assert_eq!(settings.proxy_prefixes[1].icon, "✿");
+        // validate() itself never touches proxy_url (the TUI's field).
+        assert_eq!(settings.proxy_url, "");
+
+        // The mirror: the default prefix's endpoint becomes proxy_url.
+        assert!(settings.apply_default_proxy_prefix());
+        assert_eq!(settings.proxy_url, "http://127.0.0.1");
+        // Idempotent — a second compose changes nothing.
+        assert!(!settings.apply_default_proxy_prefix());
+
+        // None marked: validate() promotes the first, the mirror follows.
+        let mut settings = Settings::default();
+        settings.proxy_prefixes = vec![ProxyPrefix {
+            id: "only".into(),
+            name: "Only".into(),
+            icon: "★".into(),
+            host: "example.com".into(),
+            port: "3128".into(),
+            proxy_type: "https".into(),
+            is_default: false,
+        }];
+        settings.validate();
+        assert!(settings.proxy_prefixes[0].is_default);
+        settings.apply_default_proxy_prefix();
+        assert_eq!(settings.proxy_url, "https://example.com:3128");
+
+        // The bare-URL import: one shot, list-empty only, already default.
+        let mut settings = Settings::default();
+        settings.proxy_url = "socks5://127.0.0.1:1080".into();
+        assert!(settings.import_bare_proxy_url_as_prefix());
+        assert_eq!(settings.proxy_prefixes.len(), 1);
+        assert_eq!(settings.proxy_prefixes[0].name, "Default");
+        assert_eq!(settings.proxy_prefixes[0].host, "127.0.0.1");
+        assert_eq!(settings.proxy_prefixes[0].port, "1080");
+        assert_eq!(settings.proxy_prefixes[0].proxy_type, "socks5");
+        assert!(settings.proxy_prefixes[0].is_default);
+        // A second call is a clean no-op.
+        assert!(!settings.import_bare_proxy_url_as_prefix());
+        // An empty URL imports nothing.
+        let mut settings = Settings::default();
+        assert!(!settings.import_bare_proxy_url_as_prefix());
+        assert!(settings.proxy_prefixes.is_empty());
+
+        // The whole list round-trips through a TOML save/load cycle, and
+        // an older file (written before the field existed) loads empty.
+        let mut settings = Settings::default();
+        settings.proxy_prefixes = vec![ProxyPrefix {
+            id: "px1".into(),
+            name: "Home".into(),
+            icon: "⚡".into(),
+            host: "127.0.0.1".into(),
+            port: "2080".into(),
+            proxy_type: "socks5".into(),
+            is_default: true,
+        }];
+        let reloaded: Settings =
+            toml::from_str(&toml::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(reloaded.proxy_prefixes, settings.proxy_prefixes);
+        let legacy: Settings = toml::from_str("schema_version = 8\n").unwrap();
+        assert!(legacy.proxy_prefixes.is_empty());
+    }
+
+    #[test]
+    fn v0946_blossom_switches_default_on_and_survive_round_trips() {
+        // v0.9.46→v0.9.48: the master blossom-rain switch became the TWO
+        // per-surface waterfall toggles (the sidebar's and the content
+        // panel's — a field report: "options to turn the waterfall in
+        // the sidebar and in the content page on and off separately").
+        // Both ship ON, both persist verbatim through a save/load
+        // cycle, and an older settings file (written before the fields
+        // existed) loads with the shipped defaults through serde's
+        // struct-level default. The retired master field itself is
+        // migration-only and never written back. v0.9.53: the physics
+        // switch is retired outright — it never ships back, and a stored
+        // v0.9.52 `petal_physics = false` folds harmlessly into the
+        // flattened extra map.
+        let fresh = Settings::default();
+        assert!(fresh.sidebar_waterfall);
+        assert!(fresh.content_waterfall);
+
+        let mut flipped = Settings::default();
+        flipped.sidebar_waterfall = false;
+        flipped.content_waterfall = false;
+        let text = toml::to_string(&flipped).unwrap();
+        assert!(!text.contains("blossom_rain"), "the retired master gate never ships back");
+        assert!(!text.contains("petal_physics"), "the retired physics switch never ships back");
+        let reloaded: Settings = toml::from_str(&text).unwrap();
+        assert!(!reloaded.sidebar_waterfall);
+        assert!(!reloaded.content_waterfall);
+
+        let legacy: Settings = toml::from_str("schema_version = 7\n").unwrap();
+        assert!(legacy.sidebar_waterfall, "a pre-v0.9.46 file gains the default ON");
+        assert!(legacy.content_waterfall, "a pre-v0.9.46 file gains the default ON");
+
+        // A v0.9.52 file that still carries the retired physics switch
+        // loads cleanly — and validate() STRIPS the dead key so the next
+        // save self-heals the stored file.
+        let mut stored_v0952: Settings =
+            toml::from_str("schema_version = 8\nsidebar_waterfall = true\ncontent_waterfall = true\npetal_physics = false\n").unwrap();
+        assert!(stored_v0952.sidebar_waterfall);
+        assert!(stored_v0952.content_waterfall);
+        stored_v0952.validate();
+        assert!(!toml::to_string(&stored_v0952).unwrap().contains("petal_physics"));
+    }
+
+    #[test]
+    fn v0948_animation_ladder_migrates_and_round_trips() {
+        // v0.9.48: the ladder is re-cut — full / half / minimum / off —
+        // every rung round-trips verbatim and unknown values normalise
+        // onto the full rung.
+        let fresh = Settings::default();
+        assert_eq!(fresh.animation_level, "full");
+        for level in ["full", "half", "minimum", "off"] {
+            let mut settings = Settings::default();
+            settings.animation_level = level.into();
+            let text = toml::to_string(&settings).unwrap();
+            let reloaded: Settings = toml::from_str(&text).unwrap();
+            assert_eq!(reloaded.animation_level, level);
+        }
+
+        let mut odd = Settings::default();
+        odd.animation_level = "reduced".into();
+        odd.validate();
+        assert_eq!(odd.animation_level, "full", "the retired reduced rung normalises");
+
+        // The schema-8 migration: a v0.9.46/v0.9.47 file's "normal"
+        // lands on "full" and its stored blossom_rain=true leaves the
+        // per-surface toggles ON...
+        let mut migrated: Settings =
+            toml::from_str("schema_version = 7\nanimation_level = \"normal\"\nblossom_rain = true\n")
+                .unwrap();
+        migrated.validate();
+        assert_eq!(migrated.animation_level, "full");
+        assert!(migrated.sidebar_waterfall && migrated.content_waterfall);
+
+        // ..."reduced" lands on the new "half" rung (the closest
+        // less-motion step) and a stored blossom_rain=false folds onto
+        // BOTH toggles...
+        let mut migrated: Settings = toml::from_str(
+            "schema_version = 7\nanimation_level = \"reduced\"\nblossom_rain = false\n",
+        )
+        .unwrap();
+        migrated.validate();
+        assert_eq!(migrated.animation_level, "half");
+        assert!(!migrated.sidebar_waterfall && !migrated.content_waterfall);
+
+        // ...and "off" keeps its name with the master gate armed.
+        let mut migrated: Settings =
+            toml::from_str("schema_version = 7\nanimation_level = \"off\"\nblossom_rain = false\n")
+                .unwrap();
+        migrated.validate();
+        assert_eq!(migrated.animation_level, "off");
+        assert_eq!(migrated.schema_version, 8);
+    }
+
+    #[test]
+    fn v0949_material_style_round_trips_and_v0954_retires_the_transparency_slider() {
+        // v0.9.49: the material style is a plain persisted choice,
+        // exactly three members, and it never touches the theme or the
+        // appearance. v0.9.54: the shared TRANSPARENCY percentage retired
+        // with its slider — the material engine flies the fixed 50% for
+        // Aero and Aqua (see theme::material's
+        // MATERIAL_TRANSPARENCY_PERCENT), so the settings model carries
+        // no field for it any more and a stored v0.9.53 file's dead key
+        // self-heals on its next save.
+        let fresh = Settings::default();
+        // v0.9.103: the shipped material is AQUA now (the report: «سبک
+        // متریال اکوا باشه» — the glossy enamel, on by default).
+        assert_eq!(fresh.material_style, "aqua");
+        for material in ["default", "aero", "aqua"] {
+            let mut settings = Settings::default();
+            settings.theme = "jade-dynasty".into();
+            settings.appearance = "light".into();
+            settings.material_style = material.into();
+            let text = toml::to_string(&settings).unwrap();
+            let reloaded: Settings = toml::from_str(&text).unwrap();
+            assert_eq!(reloaded.material_style, material);
+            assert!(!text.contains("transparency"), "the retired field never ships back");
+            // The material never rewrites the theme or the appearance.
+            assert_eq!(reloaded.theme, "jade-dynasty");
+            assert_eq!(reloaded.appearance, "light");
+        }
+
+        // Unknown stored material values fold back onto the Default
+        // baseline.
+        let mut odd = Settings::default();
+        odd.material_style = "frosted".into();
+        odd.validate();
+        assert_eq!(odd.material_style, "default");
+
+        // A v0.9.48 file (no material keys) deserialises onto the shipped
+        // defaults — the fields are additive, no schema migration (v0.9.103:
+        // the shipped material default is aqua now).
+        let legacy: Settings = toml::from_str("schema_version = 8\n").unwrap();
+        assert_eq!(legacy.material_style, "aqua");
+
+        // A v0.9.53 file that still carries the retired transparency key
+        // loads cleanly — and validate() STRIPS the dead key so the next
+        // save self-heals the stored file.
+        let mut stored_v0953: Settings =
+            toml::from_str("schema_version = 8\nmaterial_style = \"aero\"\ntransparency = 72\n")
+                .unwrap();
+        assert_eq!(stored_v0953.material_style, "aero");
+        stored_v0953.validate();
+        assert_eq!(stored_v0953.material_style, "aero");
+        assert!(!toml::to_string(&stored_v0953).unwrap().contains("transparency"));
+    }
+
+    #[test]
+    fn v0954_waterfall_animation_round_trips() {
+        // v0.9.54: ONE animation family speaks for BOTH waterfall
+        // surfaces; flower is the shipped default and every unknown value
+        // folds back onto it.
+        let fresh = Settings::default();
+        assert_eq!(fresh.waterfall_animation, "flower");
+        for kind in ["flower", "bubble", "blink"] {
+            let mut settings = Settings::default();
+            settings.waterfall_animation = kind.into();
+            let text = toml::to_string(&settings).unwrap();
+            let reloaded: Settings = toml::from_str(&text).unwrap();
+            assert_eq!(reloaded.waterfall_animation, kind);
+        }
+
+        let mut odd = Settings::default();
+        // v0.9.98: the battery's unknown-family example moved twice
+        // already ("snow" turned real in v0.9.97, "cats" in v0.9.98) —
+        // the next dream stands in now.
+        odd.waterfall_animation = "ferrets".into();
+        odd.validate();
+        assert_eq!(odd.waterfall_animation, "flower");
+
+        // A v0.9.53 file without the key deserialises onto the flower
+        // default — the field is additive, no schema migration.
+        let legacy: Settings = toml::from_str("schema_version = 8\n").unwrap();
+        assert_eq!(legacy.waterfall_animation, "flower");
+    }
+
+    #[test]
+    fn v0980_material_choice_touches_the_material_alone() {
+        // v0.9.80 re-cuts the v0.9.55 preset: «الان تغیر متریال باعث تغیر
+        // چندتا تنظیمات دیگه میشه اینو هم عوض کن که دیگه تنظیمات دیگه رو
+        // عوض نکنه» — picking a material writes the material ALONE. The
+        // waterfall family and the window-control family keep whatever the
+        // user chose (each stays freely re-tunable and guarded by its own
+        // allowlist in validate()).
+        for material in ["default", "aero", "aqua"] {
+            let mut settings = Settings::default();
+            // Diverge the two riders first so the write visibly leaves
+            // them untouched — the material choice never restyles them.
+            settings.waterfall_animation = "blink".into();
+            settings.window_control_style = "classic".into();
+            settings.apply_material_preset(material);
+            assert_eq!(settings.material_style, material);
+            assert_eq!(settings.waterfall_animation, "blink");
+            assert_eq!(settings.window_control_style, "classic");
+            // The trio survives validate()'s allowlists as written.
+            settings.validate();
+            assert_eq!(settings.material_style, material);
+            assert_eq!(settings.waterfall_animation, "blink");
+            assert_eq!(settings.window_control_style, "classic");
+        }
+
+        // An unknown slug folds onto "default", mirroring the allowlist
+        // fallback in validate().
+        let mut odd = Settings::default();
+        odd.waterfall_animation = "blink".into();
+        odd.apply_material_preset("frosted");
+        assert_eq!(odd.material_style, "default");
+        assert_eq!(odd.waterfall_animation, "blink");
+        assert_eq!(odd.window_control_style, "normal");
+
+        // The write round-trips through storage exactly as diverged — the
+        // two riders keep the user's own choices.
+        let mut diverged = Settings::default();
+        diverged.apply_material_preset("aqua");
+        diverged.waterfall_animation = "bubble".into();
+        diverged.window_control_style = "normal".into();
+        diverged.validate();
+        assert_eq!(diverged.material_style, "aqua");
+        assert_eq!(diverged.waterfall_animation, "bubble");
+        assert_eq!(diverged.window_control_style, "normal");
+        let reloaded: Settings = toml::from_str(&toml::to_string(&diverged).unwrap()).unwrap();
+        assert_eq!(reloaded.material_style, "aqua");
+        assert_eq!(reloaded.waterfall_animation, "bubble");
+        assert_eq!(reloaded.window_control_style, "normal");
+    }
+}

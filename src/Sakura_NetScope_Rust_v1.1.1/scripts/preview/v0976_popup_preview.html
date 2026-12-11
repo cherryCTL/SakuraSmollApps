@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><title>v0.9.76 — the popup at every size</title>
+<style>
+:root {
+  --primary: #B48CE8; --secondary: #D5ADE0; --text: #EDE9F6; --text-dim: #B7B1CC;
+  --muted: #9D97C5; --border: #574F75; --island: rgba(30,26,45,.85); --hover: rgba(60,52,88,.9);
+  --elevated: rgba(38,33,58,.96); --card-shadow: rgba(0,0,0,.38);
+  --button-text: #ffffff; --error: #E96C6C; --ok: #6CCB8D; --warn: #E9C46C;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #14111F; }
+body { color: var(--text); font-family: 'Sakura Custom Font', 'Vazirmatn', sans-serif;
+  --font-scale: 1; }
+@font-face { font-family: 'Sakura Custom Font';
+  src: url('../../assets/custom_fonts/Vazirmatn-Regular.ttf'); }
+#stage { position: fixed; inset: 0; overflow: hidden; }
+.update-dialog { position: fixed; z-index: 61; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; width: min(640px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 18px 20px 16px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); border-radius: 14px; background: var(--elevated); box-shadow: 0 18px 48px var(--card-shadow); animation: finding-in .26s cubic-bezier(.2,.9,.3,1.18); }
+.update-dialog-compact { width: min(440px, calc(100vw - 48px)); }
+.update-dialog-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overscroll-behavior: contain; }
+.update-dialog-body h3 { flex: 0 0 auto; margin: 0 0 10px; color: var(--text); font-size: calc(14px * var(--font-scale, 1)); font-weight: 760; }
+.update-prompt { flex: 0 0 auto; margin: 0; color: var(--text); font-size: calc(12px * var(--font-scale, 1)); font-weight: 560; line-height: 1.75; }
+.update-notes { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; padding: 9px 12px 10px; border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--primary) 7%, var(--elevated)); }
+.update-notes-heading { flex: 0 0 auto; color: var(--secondary); font-size: calc(10.5px * var(--font-scale, 1)); font-weight: 760; letter-spacing: .05em; text-transform: uppercase; }
+.update-notes ul { margin: 0; padding-inline-start: 16px; display: flex; flex-direction: column; gap: 3px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; max-height: max(calc(104px * var(--font-scale, 1)), min(calc(100vh - 300px), 340px)); }
+.update-notes li { color: var(--text-dim); font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 560; line-height: 1.6; }
+.update-destination { flex: 1 1 auto; min-width: 0; margin: 0; padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--hover) 55%, transparent); color: var(--text-dim); font-size: calc(10px * var(--font-scale, 1)); font-family: ui-monospace, monospace; direction: ltr; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.update-busy { flex: 0 0 auto; margin: 8px 0 0; color: var(--text-dim); font-size: calc(11px * var(--font-scale, 1)); font-weight: 640; animation: live-pulse 1.6s ease infinite; }
+.update-note { flex: 0 0 auto; margin: 4px 0 0; font-size: calc(11px * var(--font-scale, 1)); font-weight: 640; line-height: 1.7; }
+.update-note.ok { color: var(--ok); }
+.update-note.error { color: var(--error); }
+.update-dialog-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding-top: 14px; }
+.update-dialog-actions { flex: 0 0 auto; margin-inline-start: auto; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.update-icon-button { display: inline-flex; align-items: center; gap: 8px; min-height: 29px; padding: 0 13px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--border) 45%, transparent); background: var(--island); color: var(--text); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; transition: background .14s ease, border-color .14s ease, transform .1s ease; }
+.update-icon-button .update-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1; }
+.update-icon-button.ok .update-icon { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 48%, transparent); }
+.update-icon-button.no .update-icon { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error); border: 1px solid color-mix(in srgb, var(--error) 42%, transparent); }
+.update-icon-button.ok:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.update-icon-button.no:hover:not(:disabled) { background: color-mix(in srgb, var(--error) 8%, transparent); border-color: color-mix(in srgb, var(--error) 50%, transparent); }
+.update-icon-button:disabled { opacity: .45; cursor: default; }
+.update-check-spinner-row { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 2px; }
+.update-check-spinner { width: 46px; height: 46px; margin: 6px 0 4px; border-radius: 999px; border: 2px solid color-mix(in srgb, var(--primary) 30%, transparent); display: grid; place-items: center; }
+.update-check-blossom { color: var(--primary); font-size: 19px; line-height: 1; animation: spin 1.3s linear infinite; }
+.update-check-label { margin: 0; color: var(--text-dim); font-size: calc(11.5px * var(--font-scale, 1)); font-weight: 640; text-align: center; }
+@keyframes finding-in { from { opacity: 0; transform: translateY(-18px) scale(.95); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes live-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 7%, transparent); }
+}</style></head>
+<body>
+<div id="stage">
+  <div class="context-shield" style="position:fixed;inset:0;"></div>
+  <div class="update-dialog" role="dialog" id="dialog">
+    <div class="update-dialog-body">
+      <h3>به‌روزرسانی نسخهٔ نصب‌شده</h3>
+      <p class="update-prompt">نسخهٔ ۰٫۹٫۶۳ روی این سیستم نصب است؛ اجرای فعلی نسخهٔ ۰٫۹٫۷۶ است. نسخهٔ نصب‌شده به‌روزرسانی شود؟</p>
+      <div class="update-notes">
+        <span class="update-notes-heading">تازه‌های این نسخه</span>
+        <ul id="notes"><li>۰٫۹٫۷۶ — پاپ‌آپِ به‌روزرسانی در هر اندازه</li><li>کارت پاپ‌آپ سقف ارتفاع گرفت؛ دیگر از پنجره بیرون نمی‌زند</li><li>لیست چنج‌لاگ فقط ناحیه اسکرول است — پنج خط در پنجره کوچک</li><li>دکمه‌های ✓ و ✗ پایین کارت پین شدند</li><li>مسیر مقصد کنار دکمه‌ها در یک ردیف نشسته است</li><li>۰٫۹٫۷۵ — انبار runtime در build.sh</li><li>runtime تایپ-۲ هم مثل appimagetool کش می‌شود</li><li>بازیابی آفلاین از AppImage های موجود روی ماشین</li><li>باگ SIGPIPE در خواندن نسخه glibc رفع شد</li><li>۰٫۹٫۷۴ — چنج‌لاگ واقعی در پاپ‌آپ</li><li>لیست تغییرات از CHANGELOG.md داخل باینری بریده می‌شود</li><li>کپی در حال اجرا بعد از آپدیت به سطل زباله می‌رود</li><li>انبار ابزار به پیش‌پرواز منتقل شد</li><li>اسکرول جزیره میرورهای فعلی</li><li>۰٫۹٫۷۳ — انبار ابزار (TOOL SHED)</li><li>appimagetool یک بار دانلود و برای همیشه کش می‌شود</li><li>پاسخ‌های ربوده‌شده ISP با راستی‌آزمایی ELF رد می‌شوند</li><li>۰٫۹٫۷۲ — مسیر رمز NPVS قفل‌شده</li><li>۰٫۹٫۷۱ — بازطراحی صفحه نصب</li><li>انتخاب پوشه نصب با فایل‌پیکر سیستم</li><li>چک‌باکس مرتب‌سازی: نسخه در حال اجرا به سطل زباله</li><li>زمان‌بندی بررسی آپدیت ۱/۳/۵/۷ روز</li><li>۰٫۹٫۷۰ — مرکز به‌روزرسانی و بررسی GitHub</li><li>دکمه نصب سه چهره گرفت: نصب، نصب‌شده، به‌روزرسانی</li></ul>
+      </div>
+    </div>
+    <div class="update-dialog-foot">
+      <div class="update-destination" dir="ltr" title="/home/sakura/Applications/SakuraNetScope-0.9.76-x86_64.AppImage">/home/sakura/Applications/SakuraNetScope-0.9.76-x86_64.AppImage</div>
+      <div class="update-dialog-actions">
+        <button class="update-icon-button no" type="button" id="btn-no">
+          <span class="update-icon">✗</span><span class="update-label">نه</span>
+        </button>
+        <button class="update-icon-button ok" type="button" id="btn-ok">
+          <span class="update-icon">✓</span><span class="update-label">به‌روزرسانی</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

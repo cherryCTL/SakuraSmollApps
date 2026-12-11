@@ -1,0 +1,39 @@
+[package]
+name = "sakura-netscope-tui"
+description = "Sakura NetScope — Ratatui/Crossterm terminal frontend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+name = "sakura_netscope_tui"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sakura-netscope-tui"
+path = "src/main.rs"
+
+[dependencies]
+sakura-netscope-core = { path = "../netscope-core" }
+anyhow = { workspace = true }
+chrono = { workspace = true }
+futures-util = { workspace = true }
+serde_json = { workspace = true }
+url = { workspace = true }
+tokio = { workspace = true }
+unicode-width = { workspace = true }
+unicode-segmentation = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+
+# v0.9.43: tempfile was retired (unused). v0.9.84: it is BACK as a
+# dev-dependency — the interaction tests sandbox HOME with a tempdir so the
+# catalog writer never touches the real profile.
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(embedded_custom_fonts)', 'cfg(sakura_variant_both, sakura_variant_gui, sakura_variant_tui)'] }

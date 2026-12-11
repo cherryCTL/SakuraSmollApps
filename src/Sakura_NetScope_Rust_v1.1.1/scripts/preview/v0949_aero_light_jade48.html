@@ -1,0 +1,95 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../assets/main.css">
+<style>
+  body { margin: 0; }
+  .preview-window { width: 1280px; height: 800px; overflow: hidden; }
+  .petal { position: absolute; border-radius: 50%; }
+</style></head>
+<body>
+<div class="preview-window">
+<div class="app-shell density-normal motion-normal" dir="ltr" data-material="aero" style="--canvas:#DFEEE8;--island:#DFEEE8;--elevated:#E8F3F1;--input:#E5EAE8;--hover:#C6DBD4;--selected:#B0CEC3;--text:#252932;--text-dim:#444852;--primary:#005F4A;--secondary:#295E3B;--label:#475757;--ok:#3E5B30;--warn:#625300;--error:#903636;--muted:#535353;--trunk:#804500;--border:#005F4A;--border-dim:#28665C;--window-chrome-bg:#EDECEF;--window-chrome-text:#34323A;--window-chrome-border:#65656E;--ui-scale:1;--font-family:system-ui,sans-serif;--font-scale:1;--line-height-scale:1;--color-scheme:rgba(56, 52, 68, 0.38);--button-text:#FFFFFF;--overlay-scrim:rgba(10, 9, 14, 0.76);--card-shadow:light;--aero-island:rgba(202, 225, 215, 0.670);--aero-elevated:rgba(212, 231, 224, 0.710);--aero-input:rgba(235, 239, 237, 0.648);--aero-hover:rgba(198, 219, 212, 0.730);--aero-selected:rgba(176, 206, 195, 0.750);--aero-menu:rgba(210, 230, 222, 0.762);--aero-button:rgba(184, 212, 200, 0.670);--aero-primary:rgba(0, 95, 74, 0.930);--aero-secondary:rgba(41, 94, 59, 0.850);--aero-rim:rgba(21, 95, 67, 0.572);--aero-rim-strong:rgba(21, 95, 67, 0.732);--aero-top-rim:rgba(255, 255, 255, 0.620);--aero-side:rgba(21, 95, 67, 0.240);--aero-sheen:rgba(255, 255, 255, 0.340);--island:rgba(202, 225, 215, 0.670);--elevated:rgba(212, 231, 224, 0.710);--input:rgba(235, 239, 237, 0.648);--hover:rgba(198, 219, 212, 0.730);--selected:rgba(176, 206, 195, 0.750);">
+  <div class="app-body">
+    <div class="sidebar">
+      <div class="sidebar-background-layer"></div>
+      <div class="sidebar-midground-layer"></div>
+      <div class="sidebar-foreground-layer">
+        <div class="window-controls-island"><div class="window-controls-row">
+          <button class="window-control close"><span class="window-control-glyph">&#10047;</span></button>
+          <button class="window-control minimise"><span class="window-control-glyph">&#10047;</span></button>
+          <button class="window-control maximise"><span class="window-control-glyph">&#10047;</span></button>
+        </div></div>
+        <div class="sidebar-chrome-row"></div>
+        <nav class="sidebar-nav">
+          <button class="nav-item active"><span class="nav-glyph">&#9673;</span><span class="nav-label">Dashboard</span></button>
+          <button class="nav-item"><span class="nav-glyph">&#9881;</span><span class="nav-label">Mirrors</span></button>
+          <button class="nav-item"><span class="nav-glyph">&#9711;</span><span class="nav-label">Settings</span></button>
+        </nav>
+        <div class="sidebar-footer-brand"><div class="brand-identity"><strong>Sakura NetScope</strong></div></div>
+      </div>
+    </div>
+    <main class="main-area">
+      <div class="content-midground-layer"><span class="petal" style="background:#E86FB1;"></span><span class="petal" style="background:#F5C1DC;"></span><span class="petal" style="background:#FFD9EC;"></span><span class="petal" style="background:#E86FB1;"></span></div>
+      <div class="content-drag-strip" data-tip="Drag window" aria-label="Drag window">
+        <div class="drag-grip"></div>
+      </div>
+      <div class="page-viewport">
+        <div class="page-stack">
+          <div class="page-header">
+            <div><div class="eyebrow">NETWORK WATCH</div><h1 style="margin:0;font-size:22px;font-weight:750;">Dashboard</h1></div>
+            <div class="header-actions">
+              <button class="action-button">Pause</button>
+              <button class="action-button primary">Refresh</button>
+            </div>
+          </div>
+          <div class="dashboard-grid">
+            <section class="island">
+              <div class="island-heading"><span class="island-title">THEME &amp; SURFACES</span></div>
+              <div class="island-content">
+                <div style="height:64px;"></div>
+                <div class="setting-field"><label>Material style</label>
+                  <div class="sakura-select open">
+                    <button class="sakura-select-trigger" type="button" aria-expanded="true">
+                      <span class="sakura-select-value">Aero</span>
+                      <span class="sakura-select-caret">&#9662;</span>
+                    </button>
+                    <div class="sakura-select-list" role="listbox">
+                      <button class="sakura-select-option" type="button">Default</button>
+                      <button class="sakura-select-option active" type="button">Aero</button>
+                      <button class="sakura-select-option" type="button">Aqua</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="setting-field"><label>Host</label>
+                  <input class="text-input" value="example.com">
+                </div>
+                <label class="toggle-setting">
+                  <input type="checkbox" checked>
+                  <span class="toggle-track"></span>
+                  <span class="toggle-copy"><strong>Blossom physics</strong><small>Blossoms swing with the window</small></span>
+                </label>
+                <div class="setting-field range-field"><label>Transparency &middot; 48%</label>
+                  <input class="range-input" type="range" min="0" max="100" step="1" value="48">
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">MEAN RTT</div>
+                  <div class="metric-value">38 ms</div>
+                  <div class="metric-footnote">12 probes</div>
+                </div>
+              </div>
+            </section>
+            <section class="island">
+              <div class="island-heading"><span class="island-title">A second island</span></div>
+              <div class="island-content">
+                <p class="muted-copy">Two islands on the page — both wear the material.</p>
+                <button class="action-button primary">Primary action</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</div>
+</body></html>

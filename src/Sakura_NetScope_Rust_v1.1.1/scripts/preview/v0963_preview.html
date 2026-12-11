@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><title>v0.9.63 preview</title>
+<style>
+:root {
+  --primary: #B48CE8; --secondary: #D5ADE0; --text: #EDE9F6; --text-dim: #B7B1CC;
+  --muted: #9D97C5; --border: #574F75; --island: rgba(30,26,45,.85); --hover: rgba(60,52,88,.9);
+  --elevated: rgba(38,33,58,.96); --card-shadow: rgba(0,0,0,.38);
+  --button-text: #ffffff; --error: #E96C6C; --ok: #6CCB8D; --warn: #E9C46C;
+  --aero-menu: rgba(44,38,66,.72); --aero-rim-strong: rgba(212,190,235,.5);
+  --aero-top-rim: rgba(255,255,255,.16); --aero-input: rgba(52,45,78,.55);
+  --aero-primary: rgba(180,140,232,.85);
+  --aqua-sheen-a: rgba(255,255,255,.22); --aqua-sheen-b: rgba(255,255,255,.04);
+  --aqua-menu-a: rgba(58,50,86,.92); --aqua-menu-b: rgba(36,31,56,.96);
+  --aqua-rim: rgba(158,130,196,.5); --aqua-shadow: rgba(0,0,0,.42);
+  --aqua-gloss: rgba(255,255,255,.14); --aqua-gloss-strong: rgba(255,255,255,.3);
+  --aqua-input-a: rgba(46,40,70,.9); --aqua-input-b: rgba(30,26,48,.95);
+  --aqua-primary-a: rgba(180,140,232,.95); --aqua-primary-c: rgba(120,88,190,.9);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 26px; background: #14111F; color: var(--text);
+  font-family: 'Sakura Custom Font', 'Vazirmatn', sans-serif; }
+@font-face { font-family: 'Sakura Custom Font'; src: url('../../assets/custom_fonts/Vazirmatn-Regular.ttf'); }
+.scene { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+.cap { color: var(--text-dim); font-size: 10.5px; margin: 0 0 8px; }
+.update-dialog { position: fixed; z-index: 61; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 48px)); padding: 18px 20px 16px; border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); border-radius: 14px; background: var(--elevated); box-shadow: 0 18px 48px var(--card-shadow); animation: finding-in .26s cubic-bezier(.2,.9,.3,1.18); }
+.update-dialog-body { display: flex; flex-direction: column; gap: 4px; }
+.update-dialog-body h3 { margin: 0 0 10px; color: var(--text); font-size: calc(14px * var(--font-scale, 1)); font-weight: 760; }
+.update-prompt { margin: 0; color: var(--text); font-size: calc(12px * var(--font-scale, 1)); font-weight: 560; line-height: 1.75; }
+.update-destination { margin: 10px 0 0; padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--hover) 55%, transparent); color: var(--text-dim); font-size: calc(10px * var(--font-scale, 1)); font-family: ui-monospace, monospace; direction: ltr; text-align: left; word-break: break-all; }
+.update-busy { margin: 8px 0 0; color: var(--text-dim); font-size: calc(11px * var(--font-scale, 1)); font-weight: 640; animation: live-pulse 1.6s ease infinite; }
+.update-note { margin: 4px 0 0; font-size: calc(11px * var(--font-scale, 1)); font-weight: 640; line-height: 1.7; }
+.update-note.ok { color: var(--ok); }
+.update-note.error { color: var(--error); }
+.update-dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 14px; }
+.update-icon-button { display: inline-flex; align-items: center; gap: 8px; min-height: 29px; padding: 0 13px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--border) 45%, transparent); background: var(--island); color: var(--text); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; transition: background .14s ease, border-color .14s ease, transform .1s ease; }
+.update-icon-button .update-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1; }
+.update-icon-button.ok .update-icon { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 48%, transparent); }
+.update-icon-button.no .update-icon { background: color-mix(in srgb, var(--error) 14%, transparent); color: var(--error); border: 1px solid color-mix(in srgb, var(--error) 42%, transparent); }
+.update-icon-button.ok:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.update-icon-button.no:hover:not(:disabled) { background: color-mix(in srgb, var(--error) 8%, transparent); border-color: color-mix(in srgb, var(--error) 50%, transparent); }
+.update-icon-button:active:not(:disabled) { transform: translateY(1px); }
+.update-icon-button:disabled { opacity: .45; cursor: default; }
+[data-material="aero"] .update-dialog {
+  background: var(--aero-menu);
+  border-color: var(--aero-rim-strong);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--card-shadow) 45%, transparent), inset 0 1px 0 var(--aero-top-rim);
+}
+[data-material="aero"] .update-destination {
+  background: var(--aero-input);
+}
+[data-material="aero"] .update-icon-button {
+  background: var(--aero-input);
+  border-color: var(--aero-rim-strong);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--card-shadow) 30%, transparent);
+}
+[data-material="aero"] .update-icon-button.ok .update-icon {
+  background: var(--aero-primary);
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+[data-material="aero"] .update-icon-button.no .update-icon {
+  background: color-mix(in srgb, var(--error) 22%, var(--aero-input));
+  border-color: color-mix(in srgb, var(--error) 55%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+[data-material="aqua"] .update-dialog {
+  background: linear-gradient(180deg, var(--aqua-sheen-a), var(--aqua-sheen-b) 42%), linear-gradient(180deg, var(--aqua-menu-a), var(--aqua-menu-b));
+  border-color: var(--aqua-rim);
+  box-shadow: 0 18px 48px var(--aqua-shadow), inset 0 1px 0 var(--aqua-gloss);
+}
+[data-material="aqua"] .update-destination {
+  background: linear-gradient(180deg, var(--aqua-input-a), var(--aqua-input-b));
+}
+[data-material="aqua"] .update-icon-button {
+  background: linear-gradient(180deg, var(--aqua-input-a), var(--aqua-input-b));
+  border-color: color-mix(in srgb, var(--aqua-rim) 55%, transparent);
+  box-shadow: inset 0 2px 4px color-mix(in srgb, #000 22%, transparent), inset 0 -1px 0 var(--aqua-gloss);
+}
+[data-material="aqua"] .update-icon-button.ok .update-icon {
+  background: linear-gradient(180deg, var(--aqua-sheen-a), var(--aqua-sheen-b) 36%), linear-gradient(180deg, var(--aqua-primary-a), var(--aqua-primary-c));
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  box-shadow: inset 0 1px 0 var(--aqua-gloss-strong);
+}
+[data-material="aqua"] .update-icon-button.no .update-icon {
+  background: linear-gradient(180deg, var(--aqua-sheen-a), var(--aqua-sheen-b) 36%), linear-gradient(180deg, color-mix(in srgb, var(--error) 62%, var(--aqua-input-a)), color-mix(in srgb, var(--error) 62%, var(--aqua-input-b)));
+  border-color: color-mix(in srgb, var(--error) 48%, transparent);
+  box-shadow: inset 0 1px 0 var(--aqua-gloss-strong);
+}
+@keyframes finding-in { from { opacity: 0; transform: translateY(-18px) scale(.95); } }
+@keyframes live-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 7%, transparent); }
+}
+/* Re-anchor the fixed-position dialog into the inline scene grid — placed
+   AFTER the extracted rules so the real geometry cannot fight back. */
+.update-dialog { position: relative !important; top: 0 !important; left: auto !important; transform: none !important; margin: 0 auto; }
+</style></head>
+<body>
+<div class="scene">
+
+  <div>
+    <p class="cap">۱ — پرسش (متریالِ Default، تاریک، RTL): دو دکمه‌ی آیکونی، ✗ نه و ✓ به‌روزرسانی</p>
+    <div class="update-dialog" role="dialog" >
+  <div class="update-dialog-body"><h3>به‌روزرسانی نسخهٔ نصب‌شده</h3><p class="update-prompt">نسخهٔ ۰٫۹٫۶۲ روی این سیستم نصب است؛ اجرای فعلی نسخهٔ ۰٫۹٫۶۳ است. نسخهٔ نصب‌شده به‌روزرسانی شود؟</p><div class="update-destination" dir="ltr">/home/sakura/Applications/SakuraNetScope-0.9.63-x86_64.AppImage</div></div>
+  <div class="update-dialog-actions"><button class="update-icon-button no" type="button" aria-label="نه">
+      <span class="update-icon">✗</span><span class="update-label">نه</span></button><button class="update-icon-button ok" type="button" aria-label="به‌روزرسانی">
+      <span class="update-icon">✓</span><span class="update-label">به‌روزرسانی</span></button></div>
+</div>
+  </div>
+
+  <div>
+    <p class="cap">۲ — در حال اجرا: دکمه‌ها خاموش، خطِ مقصد و نبضِ زنده</p>
+    <div class="update-dialog" role="dialog" >
+  <div class="update-dialog-body"><h3>به‌روزرسانی نسخهٔ نصب‌شده</h3><p class="update-prompt">نسخهٔ ۰٫۹٫۶۲ روی این سیستم نصب است؛ اجرای فعلی نسخهٔ ۰٫۹٫۶۳ است. نسخهٔ نصب‌شده به‌روزرسانی شود؟</p><div class="update-destination" dir="ltr">/home/sakura/Applications/SakuraNetScope-0.9.63-x86_64.AppImage</div><p class="update-busy" role="status">در حال به‌روزرسانی…</p></div>
+  <div class="update-dialog-actions"><button class="update-icon-button no" type="button" aria-label="نه" disabled>
+      <span class="update-icon">✗</span><span class="update-label">نه</span></button><button class="update-icon-button ok" type="button" aria-label="به‌روزرسانی" disabled>
+      <span class="update-icon">✓</span><span class="update-label">به‌روزرسانی</span></button></div>
+</div>
+  </div>
+
+  <div>
+    <p class="cap">۳ — انجام‌شده: یادداشتِ سبز + ✗ بستن</p>
+    <div class="update-dialog" role="dialog" >
+  <div class="update-dialog-body"><h3>به‌روزرسانی نسخهٔ نصب‌شده</h3><p class="update-note ok" role="status">نسخهٔ ۰٫۹٫۶۳ به‌جای نسخهٔ ۰٫۹٫۶۲ در /home/sakura/Applications/SakuraNetScope-0.9.63-x86_64.AppImage نصب شد؛ راه‌انداز .desktop از نو ساخته شد و نسخهٔ قدیمی به سطل زباله رفت.</p></div>
+  <div class="update-dialog-actions"><button class="update-icon-button no" type="button" aria-label="بستن">
+      <span class="update-icon">✗</span><span class="update-label">بستن</span></button></div>
+</div>
+  </div>
+
+  <div data-material="aero" dir="ltr" style="text-align:left">
+    <p class="cap">4 — Aero material, LTR (question in English)</p>
+    <div class="update-dialog" role="dialog">
+      <div class="update-dialog-body">
+        <h3 style="text-align:left">Update the installed version</h3>
+        <p class="update-prompt" style="text-align:left">Version 0.9.62 is installed on this computer; this run is version 0.9.63. Update the installed copy?</p>
+        <div class="update-destination">/home/sakura/Applications/SakuraNetScope-0.9.63-x86_64.AppImage</div>
+      </div>
+      <div class="update-dialog-actions" style="justify-content:flex-end"><button class="update-icon-button no" type="button" aria-label="No">
+      <span class="update-icon">✗</span><span class="update-label">No</span></button>
+<button class="update-icon-button ok" type="button" aria-label="Update">
+  <span class="update-icon">✓</span><span class="update-label">Update</span></button></div>
+    </div>
+  </div>
+
+  <div data-material="aqua">
+    <p class="cap">۵ — متریالِ Aqua (پرسش، فارسی)</p>
+    <div class="update-dialog" role="dialog">
+      <div class="update-dialog-body"><h3>به‌روزرسانی نسخهٔ نصب‌شده</h3>
+      <p class="update-prompt">نسخهٔ ۰٫۹٫۶۲ روی این سیستم نصب است؛ اجرای فعلی نسخهٔ ۰٫۹٫۶۳ است. نسخهٔ نصب‌شده به‌روزرسانی شود؟</p>
+      <div class="update-destination" dir="ltr">/home/sakura/Applications/SakuraNetScope-0.9.63-x86_64.AppImage</div></div>
+      <div class="update-dialog-actions"><button class="update-icon-button no" type="button" aria-label="نه">
+      <span class="update-icon">✗</span><span class="update-label">نه</span></button><button class="update-icon-button ok" type="button" aria-label="به‌روزرسانی">
+      <span class="update-icon">✓</span><span class="update-label">به‌روزرسانی</span></button></div>
+    </div>
+  </div>
+
+</div>
+</body></html>

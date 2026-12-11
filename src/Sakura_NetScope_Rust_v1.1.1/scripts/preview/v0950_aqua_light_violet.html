@@ -1,0 +1,118 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../assets/main.css">
+<style>
+  body { margin: 0; }
+  .preview-window { width: 1280px; height: 820px; overflow: hidden; }
+</style></head>
+<body>
+<div class="preview-window">
+<div class="app-shell density-normal motion-normal" dir="ltr" data-material="aqua" style="--canvas:#ECE7F4;--island:#ECE7F4;--elevated:#F3EEFA;--input:#E9E8EC;--hover:#D9D1E4;--selected:#CBC0DB;--text:#252932;--text-dim:#444852;--primary:#5B4685;--secondary:#6A399A;--label:#5C4B6E;--ok:#385938;--warn:#5E5032;--error:#8C3434;--muted:#525252;--trunk:#664866;--border:#5B4685;--border-dim:#635682;--window-chrome-bg:#EDECEF;--window-chrome-text:#34323A;--window-chrome-border:#65656E;--ui-scale:1;--font-family:system-ui,sans-serif;--font-scale:1;--line-height-scale:1;--color-scheme:light;--button-text:#FFFFFF;--overlay-scrim:rgba(244, 243, 248, 0.76);--card-shadow:rgba(56, 52, 68, 0.38);--aqua-primary-a:rgba(152, 138, 179, 0.855);--aqua-primary-b:rgba(137, 122, 169, 0.855);--aqua-primary-c:rgba(129, 113, 162, 0.855);--aqua-primary-d:rgba(118, 104, 147, 0.855);--aqua-primary-e:rgba(109, 97, 133, 0.855);--aqua-button-a:rgba(223, 216, 235, 0.855);--aqua-button-b:rgba(220, 211, 233, 0.855);--aqua-button-c:rgba(218, 208, 231, 0.855);--aqua-button-d:rgba(193, 185, 205, 0.855);--aqua-button-e:rgba(171, 164, 181, 0.855);--aqua-panel-a:rgba(242, 238, 248, 0.855);--aqua-panel-b:rgba(236, 231, 244, 0.855);--aqua-panel-c:rgba(227, 222, 235, 0.855);--aqua-heading-a:rgba(244, 239, 250, 0.855);--aqua-heading-b:rgba(243, 238, 250, 0.855);--aqua-menu-a:rgba(237, 232, 245, 0.855);--aqua-menu-b:rgba(226, 218, 237, 0.855);--aqua-input:rgba(236, 235, 238, 0.855);--aqua-input-a:rgba(237, 236, 239, 0.855);--aqua-input-b:rgba(230, 228, 234, 0.855);--aqua-hover:rgba(217, 209, 228, 0.855);--aqua-selected:rgba(203, 192, 219, 0.855);--aqua-active-a:rgba(206, 195, 221, 0.855);--aqua-active-b:rgba(188, 178, 203, 0.855);--aqua-rim:rgba(154, 131, 183, 0.612);--aqua-gloss:rgba(255, 255, 255, 0.550);--aqua-gloss-strong:rgba(255, 255, 255, 0.720);--aqua-sheen-a:rgba(255, 255, 255, 0.300);--aqua-sheen-b:rgba(255, 255, 255, 0.000);--aqua-shadow:rgba(56, 52, 68, 0.420);--island:rgba(236, 231, 244, 0.855);--elevated:rgba(243, 238, 250, 0.855);--input:rgba(236, 235, 238, 0.855);--hover:rgba(217, 209, 228, 0.855);--selected:rgba(203, 192, 219, 0.855);">
+  <div class="app-body">
+    <div class="sidebar">
+      <div class="sidebar-background-layer"></div>
+      <div class="sidebar-midground-layer"></div>
+      <div class="sidebar-foreground-layer">
+        <div class="window-controls-island" id="dock-main"><div class="window-controls-row style-mac">
+          <button class="window-control close"><span class="window-control-glyph">×</span></button>
+          <button class="window-control maximise"><span class="window-control-glyph">+</span></button>
+          <button class="window-control minimise"><span class="window-control-glyph">–</span></button>
+        </div></div>
+        <div class="sidebar-chrome-row"></div>
+        <nav class="sidebar-nav">
+          <button class="nav-item active"><span class="nav-glyph">&#9673;</span><span class="nav-label">Dashboard</span></button>
+          <button class="nav-item"><span class="nav-glyph">&#9881;</span><span class="nav-label">Settings</span></button>
+        </nav>
+        <div class="sidebar-footer-brand"><div class="brand-identity"><strong>Sakura NetScope</strong></div></div>
+      </div>
+    </div>
+    <main class="main-area">
+      <div class="content-midground-layer"></div>
+      <div class="content-drag-strip" id="strip">
+        <div class="drag-grip" id="grip" data-tip="Drag window" aria-label="Drag window"></div>
+      </div>
+      <div class="page-viewport">
+        <div class="page-stack">
+          <div class="page-header">
+            <div><div class="eyebrow">NETWORK WATCH</div><h1 style="margin:0;font-size:22px;font-weight:750;">Dashboard</h1></div>
+            <div class="header-actions">
+              <button class="action-button" id="gel-button">Pause</button>
+              <button class="action-button primary" id="gel-primary">Refresh</button>
+            </div>
+          </div>
+          <div class="dashboard-grid">
+            <section class="island" id="probe-island">
+              <div class="island-heading"><span class="island-title">THEME &amp; SURFACES</span></div>
+              <div class="island-content">
+                <div style="height:64px;"></div>
+                <div class="setting-field"><label>Host</label>
+                  <input class="text-input" value="example.com">
+                </div>
+                <label class="toggle-setting">
+                  <input type="checkbox" checked>
+                  <span class="toggle-track"></span>
+                  <span class="toggle-copy"><strong>Blossom physics</strong><small>Blossoms swing with the window</small></span>
+                </label>
+                <div class="metric-card">
+                  <div class="metric-label">MEAN RTT</div>
+                  <div class="metric-value">38 ms</div>
+                </div>
+              </div>
+            </section>
+            <section class="island">
+              <div class="island-heading"><span class="island-title">A second island</span></div>
+              <div class="island-content">
+                <p class="muted-copy">Two islands on the page — both wear the polished material.</p>
+                <button class="action-button primary">Primary action</button>
+              </div>
+            </section>
+            <section class="island" id="ladder-probe" style="height:150px;">
+              <div class="island-content" style="height:100%;"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</div>
+<script>
+  // The finding overlay rides INSIDE the root shell (exactly where the app
+  // mounts it) so the data-material attribute governs it. It is REMOVABLE so
+  // the ladder sampling below reads the clean island paint, not the scrim.
+  window.buildFinding = () => {
+    const root = document.querySelector('.app-shell');
+    if (document.querySelector('.finding-overlay')) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'finding-overlay';
+    overlay.style.display = 'flex';
+    overlay.style.position = 'absolute';
+    overlay.style.inset = '0';
+    overlay.style.zIndex = '80';
+    overlay.style.alignItems = 'center';
+    overlay.style.justifyContent = 'center';
+    overlay.style.padding = '24px';
+    overlay.innerHTML = `
+      <div class="finding-card" role="dialog" style="width:660px;">
+        <div class="finding-input-row active" id="finding-input-row">
+          <span class="finding-glyph">&#8981;</span>
+          <input class="finding-input" placeholder="Search and filter" value="se">
+        </div>
+        <div class="finding-results">
+          <button class="finding-row"><span class="finding-row-label">Settings</span><span class="finding-kind page">PAGE</span></button>
+          <button class="finding-row selected" id="finding-selected"><span class="finding-row-label">Speed test</span><span class="finding-kind page">PAGE</span></button>
+          <button class="finding-row"><span class="finding-row-label">Server a.example</span><span class="finding-kind target">TARGET</span></button>
+        </div>
+        <div class="finding-kinds" id="finding-kinds">
+          <button class="finding-kind-toggle page on"><span class="finding-kind-box"></span>Pages</button>
+          <button class="finding-kind-toggle target"><span class="finding-kind-box"></span>Targets</button>
+        </div>
+      </div>`;
+    root.appendChild(overlay);
+  };
+  window.removeFinding = () => {
+    document.querySelector('.finding-overlay')?.remove();
+  };
+  window.buildFinding();
+</script>
+</body></html>

@@ -1,0 +1,17 @@
+# Sakura NetScope custom targets
+# Each non-empty section replaces only that matching built-in section.
+# Format: Display name|host or URL|checks|note
+# Checks: icmp,https,dns
+# Leave a section empty to keep its built-in targets.
+
+[global]
+
+[global-sites]
+
+[inside]
+
+[inside-sites]
+
+[mirrors-global]
+
+[mirrors-inside]

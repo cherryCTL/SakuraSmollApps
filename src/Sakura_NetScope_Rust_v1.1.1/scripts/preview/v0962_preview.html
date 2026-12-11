@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><title>v0.9.62 preview</title>
+<style>
+:root {
+  --primary: #B48CE8; --secondary: #D5ADE0; --text: #EDE9F6; --text-dim: #B7B1CC;
+  --muted: #9D97C5; --border: #574F75; --island: rgba(30,26,45,.85); --hover: rgba(60,52,88,.9);
+  --button-text: #ffffff; --error: #E96C6C; --ok: #6CCB8D; --warn: #E9C46C;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 26px; background: #14111F; color: var(--text);
+  font-family: 'Sakura Custom Font', 'Vazirmatn', sans-serif; }
+@font-face { font-family: 'Sakura Custom Font'; src: url('../../assets/custom_fonts/Vazirmatn-Regular.ttf'); }
+.scene { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.island { border: 1px solid var(--border); border-radius: 18px; background: var(--island);
+  padding: 16px 18px; }
+.island-heading { display: flex; align-items: center; gap: 10px; }
+.island-heading h3 { margin: 0; font-size: 14px; color: var(--text); font-weight: 800; }
+.note { color: var(--text-dim); font-size: 10.5px; line-height: 1.8; margin: 10px 0 0; }
+.sea { position: relative; height: 300px; border: 1px solid var(--border);
+  border-radius: 18px; background: linear-gradient(180deg, rgba(24,20,40,.9), rgba(15,13,26,.95));
+  overflow: hidden; }
+.zoom-row { display: flex; gap: 40px; align-items: center; }
+
+.zoom { position: relative; width: 300px; height: 120px; overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--border) 60%, transparent); border-radius: 10px; }
+.zoom .petal-flock { position: absolute; inset: 0; }
+.zoom .sidebar-petal { animation-play-state: paused !important; }
+.zoom .sidebar-petal-fish, .zoom .sidebar-petal-bubble, .zoom .sidebar-petal-star,
+.zoom .sidebar-petal-meteor { animation-play-state: paused !important; }
+.zoom-cap { font-size: 10px; color: var(--text-dim); margin-top: 6px; text-align: center; }
+.action-button { min-height: 29px; padding: 0 13px; border: 1px solid color-mix(in srgb, var(--border) 34%, transparent); border-radius: 9px; color: var(--text); background: var(--island); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; }
+.action-button:hover:not(:disabled) { background: var(--hover); border-color: var(--primary); }
+.action-button.primary { color: var(--button-text, #fff); border-color: transparent; background: var(--primary); }
+.action-button.primary:hover:not(:disabled) { filter: brightness(1.12); }
+.action-button:disabled { opacity: .4; cursor: not-allowed; }
+.island-heading-actions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.ssh-server-actions { flex-wrap: wrap; justify-content: flex-end; }
+.petal-flock { position: absolute; inset: 0; pointer-events: none; }
+.petal-flock.flying::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: .01;
+  pointer-events: none;
+  animation: petal-pump 16ms steps(2, jump-none) infinite;
+}
+@keyframes petal-pump {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(2px, 0, 0); }
+}
+.sidebar-petal { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; user-select: none; line-height: 1; will-change: transform, opacity; animation: petal-fall var(--d) linear both; animation-delay: var(--age); animation-play-state: var(--petal-play-state, running); }
+@keyframes petal-fall {
+  0%   { transform: translate3d(var(--p0x), var(--p0y), 0); opacity: var(--o0); }
+  10%  { transform: translate3d(var(--p1x), var(--p1y), 0); opacity: var(--o1); }
+  20%  { transform: translate3d(var(--p2x), var(--p2y), 0); opacity: var(--o2); }
+  30%  { transform: translate3d(var(--p3x), var(--p3y), 0); opacity: var(--o3); }
+  40%  { transform: translate3d(var(--p4x), var(--p4y), 0); opacity: var(--o4); }
+  50%  { transform: translate3d(var(--p5x), var(--p5y), 0); opacity: var(--o5); }
+  60%  { transform: translate3d(var(--p6x), var(--p6y), 0); opacity: var(--o6); }
+  70%  { transform: translate3d(var(--p7x), var(--p7y), 0); opacity: var(--o7); }
+  80%  { transform: translate3d(var(--p8x), var(--p8y), 0); opacity: var(--o8); }
+  90%  { transform: translate3d(var(--p9x), var(--p9y), 0); opacity: var(--o9); }
+  100% { transform: translate3d(var(--p10x), var(--p10y), 0); opacity: var(--o10); }
+}
+@keyframes petal-spin {
+  0%   { transform: translate(-50%, -50%) rotate(var(--r0)) scale(var(--s0)); }
+  10%  { transform: translate(-50%, -50%) rotate(var(--r1)) scale(var(--s1)); }
+  20%  { transform: translate(-50%, -50%) rotate(var(--r2)) scale(var(--s2)); }
+  30%  { transform: translate(-50%, -50%) rotate(var(--r3)) scale(var(--s3)); }
+  40%  { transform: translate(-50%, -50%) rotate(var(--r4)) scale(var(--s4)); }
+  50%  { transform: translate(-50%, -50%) rotate(var(--r5)) scale(var(--s5)); }
+  60%  { transform: translate(-50%, -50%) rotate(var(--r6)) scale(var(--s6)); }
+  70%  { transform: translate(-50%, -50%) rotate(var(--r7)) scale(var(--s7)); }
+  80%  { transform: translate(-50%, -50%) rotate(var(--r8)) scale(var(--s8)); }
+  90%  { transform: translate(-50%, -50%) rotate(var(--r9)) scale(var(--s9)); }
+  100% { transform: translate(-50%, -50%) rotate(var(--r10)) scale(var(--s10)); }
+}
+.sidebar-petal-glyph { position: absolute; left: 0; top: 0; pointer-events: none; user-select: none; line-height: 1; font-size: var(--size); color: var(--fill); text-shadow: var(--glow); will-change: transform; animation: petal-spin var(--d) linear both; animation-delay: var(--age); animation-play-state: var(--petal-play-state, running); }
+.sidebar-petal-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  box-sizing: border-box;
+  border-radius: 50%;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+  background: radial-gradient(circle at 32% 28%,
+      rgba(255, 255, 255, 0.85),
+      color-mix(in srgb, var(--fill) 40%, transparent) 38%,
+      color-mix(in srgb, var(--fill) 18%, transparent) 75%);
+  border: 1px solid color-mix(in srgb, var(--fill) 60%, transparent);
+  box-shadow: var(--glow), inset 0 0 calc(var(--size) / 3) rgba(255, 255, 255, 0.28);
+  will-change: transform;
+  animation: petal-spin var(--d) linear both;
+  animation-delay: var(--age);
+  animation-play-state: var(--petal-play-state, running);
+}
+.sidebar-petal-star {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--fill);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+  box-shadow: 0 0 calc(var(--size) * 2.4) 0 color-mix(in srgb, var(--fill) 85%, transparent), var(--glow);
+  will-change: transform;
+  animation: petal-spin var(--d) linear both;
+  animation-delay: var(--age);
+  animation-play-state: var(--petal-play-state, running);
+}
+.sidebar-petal-meteor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--size) * 12);
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(to right,
+      var(--fill) 0%,
+      color-mix(in srgb, var(--fill) 75%, transparent) 34%,
+      transparent 100%);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+  box-shadow: var(--glow);
+  will-change: transform;
+  animation: petal-spin var(--d) linear both;
+  animation-delay: var(--age);
+  animation-play-state: var(--petal-play-state, running);
+}
+.sidebar-petal-fish {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--size) * 2.6);
+  height: calc(var(--size) * 1.05);
+  box-sizing: border-box;
+  border-radius: 50%;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+  background: linear-gradient(175deg,
+      color-mix(in srgb, var(--fill) 78%, #ffffff) 0%,
+      color-mix(in srgb, var(--fill) 92%, transparent) 45%,
+      color-mix(in srgb, var(--fill) 72%, #000000) 100%);
+  border: 1px solid color-mix(in srgb, var(--fill) 55%, transparent);
+  box-shadow: var(--glow);
+  will-change: transform;
+  animation: petal-spin var(--d) linear both;
+  animation-delay: var(--age);
+  animation-play-state: var(--petal-play-state, running);
+}
+.sidebar-petal-fish::before {
+  /* The forked caudal fin at the trailing (RIGHT) end. */
+  content: "";
+  position: absolute;
+  left: calc(100% - 1px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--size) * 0.95);
+  height: calc(var(--size) * 0.95);
+  background: color-mix(in srgb, var(--fill) 74%, transparent);
+  clip-path: polygon(0% 50%, 100% 0%, 72% 50%, 100% 100%);
+}
+.sidebar-petal-fish::after {
+  /* The eye near the head (LEFT) end. */
+  content: "";
+  position: absolute;
+  left: calc(var(--size) * 0.30);
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--size) * 0.15);
+  height: calc(var(--size) * 0.15);
+  border-radius: 50%;
+  background: color-mix(in srgb, #000000 55%, transparent);
+}</style></head>
+<body>
+<div class="scene">
+
+  <div class="island">
+    <div class="island-heading">
+      <h3>SSH server</h3>
+      <div class="island-heading-actions ssh-server-actions">
+        <button class="action-button">رفرش</button>
+        <button class="action-button primary">راه‌اندازی سرور SSH</button>
+        <button class="action-button">فعال‌کردن شروع در بوت</button>
+      </div>
+    </div>
+    <p class="note">هدینگِ جزیرهٔ سرور — رفرش بغلِ خودِ دکمهٔ استارت، بیرونِ جفتِ
+    سرور (نه «وسطِ دو تا دکمه»). دکمه‌ها هم ۱۵٪ کوتاه‌تر شدند (۲۹px).</p>
+  </div>
+
+  <div class="island">
+    <div class="island-heading">
+      <h3>اتصال</h3>
+      <div class="island-heading-actions">
+        <button class="action-button">تنظیمات پیشرفته</button>
+        <button class="action-button primary">اتصال در ترمینال جدید</button>
+      </div>
+    </div>
+    <p class="note">هدینگِ جزیرهٔ اتصال — تنظیمات پیشرفته در سمتِ راستِ دکمهٔ
+    «اتصال در ترمینال جدید» (ردیفِ RTL).</p>
+  </div>
+
+  <div class="island">
+    <div class="island-heading"><h3>انیمیشنِ پس‌زمینه: اقیانوس</h3></div>
+    <p class="note">Background animation → انیمیشنِ پس‌زمینه؛ خانوادهٔ اقیانوس:
+    ماهی‌ها (~۱۲٪) + حباب‌های بیشتر؛ چشمک‌ها +۳۰٪؛ شهاب‌ها +۱۰٪ با عمرِ رندومِ ۱–۳s.
+    (نما: سطحِ محتوایی ۷۶۰×۳۰۰)</p>
+    <div class="sea" style="margin-top:10px">
+      <div class="petal-flock flying"><span class="sidebar-petal" style="--d:10.082s;--age:-3.629s;--size:19.7px;--fill:#A284D6;--glow:0 0 6px rgba(162,132,214,.32);--p0x:-45.6px;--p0y:111.2px;--o0:0.000;--r0:180.0deg;--s0:1.000;--p1x:44.4px;--p1y:104.5px;--o1:0.650;--r1:180.0deg;--s1:1.012;--p2x:131.2px;--p2y:104.1px;--o2:0.638;--r2:180.0deg;--s2:1.019;--p3x:215.5px;--p3y:109.0px;--o3:0.629;--r3:180.0deg;--s3:1.019;--p4x:298.1px;--p4y:115.4px;--o4:0.623;--r4:180.0deg;--s4:1.012;--p5x:380.0px;--p5y:118.6px;--o5:0.622;--r5:180.0deg;--s5:1.000;--p6x:461.9px;--p6y:116.4px;--o6:0.626;--r6:180.0deg;--s6:0.988;--p7x:544.5px;--p7y:110.6px;--o7:0.634;--r7:180.0deg;--s7:0.981;--p8x:628.8px;--p8y:105.3px;--o8:0.645;--r8:180.0deg;--s8:0.981;--p9x:715.6px;--p9y:104.1px;--o9:0.455;--r9:180.0deg;--s9:0.988;--p10x:805.6px;--p10y:107.5px;--o10:0.000;--r10:180.0deg;--s10:1.000;"><span class="sidebar-petal-fish"></span></span><span class="sidebar-petal" style="--d:9.029s;--age:-5.313s;--size:18.6px;--fill:#DFD0F1;--glow:0 0 6px rgba(223,208,241,.32);--p0x:805.6px;--p0y:172.6px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:715.6px;--p1y:174.6px;--o1:0.876;--r1:0.0deg;--s1:1.012;--p2x:628.8px;--p2y:171.4px;--o2:0.861;--r2:0.0deg;--s2:1.019;--p3x:544.5px;--p3y:165.4px;--o3:0.848;--r3:0.0deg;--s3:1.019;--p4x:461.9px;--p4y:160.0px;--o4:0.841;--r4:0.0deg;--s4:1.012;--p5x:380.0px;--p5y:157.6px;--o5:0.840;--r5:0.0deg;--s5:1.000;--p6x:298.1px;--p6y:157.8px;--o6:0.845;--r6:0.0deg;--s6:0.988;--p7x:215.5px;--p7y:158.5px;--o7:0.856;--r7:0.0deg;--s7:0.981;--p8x:131.2px;--p8y:157.5px;--o8:0.870;--r8:0.0deg;--s8:0.981;--p9x:44.4px;--p9y:154.5px;--o9:0.614;--r9:0.0deg;--s9:0.988;--p10x:-45.6px;--p10y:151.8px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-fish"></span></span><span class="sidebar-petal" style="--d:8.689s;--age:-6.347s;--size:23.0px;--fill:#9D97C5;--glow:0 0 6px rgba(157,151,197,.32);--p0x:-45.6px;--p0y:242.9px;--o0:0.000;--r0:180.0deg;--s0:1.000;--p1x:44.4px;--p1y:251.5px;--o1:0.660;--r1:180.0deg;--s1:1.012;--p2x:131.2px;--p2y:252.4px;--o2:0.648;--r2:180.0deg;--s2:1.019;--p3x:215.5px;--p3y:246.8px;--o3:0.638;--r3:180.0deg;--s3:1.019;--p4x:298.1px;--p4y:240.5px;--o4:0.631;--r4:180.0deg;--s4:1.012;--p5x:380.0px;--p5y:238.6px;--o5:0.630;--r5:180.0deg;--s5:1.000;--p6x:461.9px;--p6y:240.6px;--o6:0.633;--r6:180.0deg;--s6:0.988;--p7x:544.5px;--p7y:241.4px;--o7:0.641;--r7:180.0deg;--s7:0.981;--p8x:628.8px;--p8y:236.9px;--o8:0.653;--r8:180.0deg;--s8:0.981;--p9x:715.6px;--p9y:227.9px;--o9:0.460;--r9:180.0deg;--s9:0.988;--p10x:805.6px;--p10y:220.1px;--o10:0.000;--r10:180.0deg;--s10:1.000;"><span class="sidebar-petal-fish"></span></span><span class="sidebar-petal" style="--d:9.192s;--age:-4.535s;--size:17.6px;--fill:#B48CE8;--glow:0 0 6px rgba(180,140,232,.32);--p0x:805.6px;--p0y:204.7px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:715.6px;--p1y:207.8px;--o1:0.868;--r1:0.0deg;--s1:1.012;--p2x:628.8px;--p2y:209.5px;--o2:0.852;--r2:0.0deg;--s2:1.019;--p3x:544.5px;--p3y:206.7px;--o3:0.839;--r3:0.0deg;--s3:1.019;--p4x:461.9px;--p4y:200.1px;--o4:0.831;--r4:0.0deg;--s4:1.012;--p5x:380.0px;--p5y:193.7px;--o5:0.829;--r5:0.0deg;--s5:1.000;--p6x:298.1px;--p6y:191.2px;--o6:0.834;--r6:0.0deg;--s6:0.988;--p7x:215.5px;--p7y:193.5px;--o7:0.844;--r7:0.0deg;--s7:0.981;--p8x:131.2px;--p8y:197.5px;--o8:0.859;--r8:0.0deg;--s8:0.981;--p9x:44.4px;--p9y:199.3px;--o9:0.606;--r9:0.0deg;--s9:0.988;--p10x:-45.6px;--p10y:197.8px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-fish"></span></span><span class="sidebar-petal" style="--d:11.250s;--age:-3.748s;--size:8.7px;--fill:#9D97C5;--glow:0 0 6px rgba(157,151,197,.32);--p0x:721.2px;--p0y:319.3px;--o0:0.000;--r0:4.1deg;--s0:0.920;--p1x:704.5px;--p1y:281.1px;--o1:0.515;--r1:4.9deg;--s1:0.940;--p2x:672.3px;--p2y:242.4px;--o2:0.505;--r2:5.7deg;--s2:0.960;--p3x:629.0px;--p3y:203.4px;--o3:0.498;--r3:6.5deg;--s3:0.980;--p4x:578.8px;--p4y:164.4px;--o4:0.494;--r4:7.3deg;--s4:1.000;--p5x:526.1px;--p5y:125.8px;--o5:0.493;--r5:8.1deg;--s5:1.020;--p6x:475.0px;--p6y:87.9px;--o6:0.496;--r6:8.9deg;--s6:1.040;--p7x:429.8px;--p7y:51.0px;--o7:0.503;--r7:9.7deg;--s7:1.060;--p8x:394.8px;--p8y:15.3px;--o8:0.511;--r8:10.5deg;--s8:1.080;--p9x:374.2px;--p9y:-18.8px;--o9:0.361;--r9:11.3deg;--s9:1.100;--p10x:372.3px;--p10y:-50.9px;--o10:0.000;--r10:12.1deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span><span class="sidebar-petal" style="--d:9.421s;--age:-6.690s;--size:9.9px;--fill:#B48CE8;--glow:0 0 6px rgba(180,140,232,.32);--p0x:364.9px;--p0y:314.0px;--o0:0.000;--r0:0.5deg;--s0:0.920;--p1x:369.5px;--p1y:277.3px;--o1:0.747;--r1:1.3deg;--s1:0.940;--p2x:367.0px;--p2y:240.2px;--o2:0.732;--r2:2.1deg;--s2:0.960;--p3x:358.8px;--p3y:202.7px;--o3:0.721;--r3:2.9deg;--s3:0.980;--p4x:346.3px;--p4y:165.3px;--o4:0.714;--r4:3.7deg;--s4:1.000;--p5x:330.9px;--p5y:128.3px;--o5:0.712;--r5:4.5deg;--s5:1.020;--p6x:314.3px;--p6y:91.9px;--o6:0.716;--r6:5.3deg;--s6:1.040;--p7x:297.7px;--p7y:56.4px;--o7:0.725;--r7:6.1deg;--s7:1.060;--p8x:282.7px;--p8y:22.2px;--o8:0.737;--r8:6.9deg;--s8:1.080;--p9x:270.7px;--p9y:-10.5px;--o9:0.520;--r9:7.7deg;--s9:1.100;--p10x:263.2px;--p10y:-41.4px;--o10:0.000;--r10:8.5deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span><span class="sidebar-petal" style="--d:8.768s;--age:-4.073s;--size:14.1px;--fill:#A284D6;--glow:0 0 6px rgba(162,132,214,.32);--p0x:66.4px;--p0y:315.2px;--o0:0.000;--r0:-2.8deg;--s0:0.920;--p1x:66.8px;--p1y:276.1px;--o1:0.553;--r1:-2.0deg;--s1:0.940;--p2x:69.3px;--p2y:236.5px;--o2:0.542;--r2:-1.2deg;--s2:0.960;--p3x:73.6px;--p3y:196.5px;--o3:0.533;--r3:-0.4deg;--s3:0.980;--p4x:79.5px;--p4y:156.7px;--o4:0.527;--r4:0.4deg;--s4:1.000;--p5x:86.6px;--p5y:117.1px;--o5:0.526;--r5:1.2deg;--s5:1.020;--p6x:94.5px;--p6y:78.3px;--o6:0.528;--r6:2.0deg;--s6:1.040;--p7x:102.9px;--p7y:40.5px;--o7:0.535;--r7:2.8deg;--s7:1.060;--p8x:111.4px;--p8y:4.0px;--o8:0.544;--r8:3.6deg;--s8:1.080;--p9x:119.7px;--p9y:-30.9px;--o9:0.384;--r9:4.4deg;--s9:1.100;--p10x:127.5px;--p10y:-63.8px;--o10:0.000;--r10:5.2deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span><span class="sidebar-petal" style="--d:8.798s;--age:-4.740s;--size:12.4px;--fill:#B48CE8;--glow:0 0 6px rgba(180,140,232,.32);--p0x:682.2px;--p0y:308.2px;--o0:0.000;--r0:0.9deg;--s0:0.920;--p1x:679.1px;--p1y:272.8px;--o1:0.431;--r1:1.7deg;--s1:0.940;--p2x:672.5px;--p2y:236.9px;--o2:0.423;--r2:2.5deg;--s2:0.960;--p3x:663.3px;--p3y:200.7px;--o3:0.416;--r3:3.3deg;--s3:0.980;--p4x:652.1px;--p4y:164.6px;--o4:0.412;--r4:4.1deg;--s4:1.000;--p5x:639.6px;--p5y:128.8px;--o5:0.411;--r5:4.9deg;--s5:1.020;--p6x:626.6px;--p6y:93.6px;--o6:0.413;--r6:5.7deg;--s6:1.040;--p7x:613.7px;--p7y:59.3px;--o7:0.419;--r7:6.5deg;--s7:1.060;--p8x:601.8px;--p8y:26.2px;--o8:0.426;--r8:7.3deg;--s8:1.080;--p9x:591.5px;--p9y:-5.4px;--o9:0.300;--r9:8.1deg;--s9:1.100;--p10x:583.5px;--p10y:-35.2px;--o10:0.000;--r10:8.9deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span><span class="sidebar-petal" style="--d:11.556s;--age:-6.988s;--size:7.1px;--fill:#9D97C5;--glow:0 0 6px rgba(157,151,197,.32);--p0x:270.8px;--p0y:315.2px;--o0:0.000;--r0:-5.1deg;--s0:0.920;--p1x:273.9px;--p1y:279.4px;--o1:0.740;--r1:-4.3deg;--s1:0.940;--p2x:272.4px;--p2y:243.1px;--o2:0.727;--r2:-3.5deg;--s2:0.960;--p3x:266.9px;--p3y:206.6px;--o3:0.716;--r3:-2.7deg;--s3:0.980;--p4x:258.6px;--p4y:170.1px;--o4:0.710;--r4:-1.9deg;--s4:1.000;--p5x:248.2px;--p5y:133.9px;--o5:0.709;--r5:-1.1deg;--s5:1.020;--p6x:236.7px;--p6y:98.4px;--o6:0.714;--r6:-0.3deg;--s6:1.040;--p7x:224.9px;--p7y:63.8px;--o7:0.723;--r7:0.5deg;--s7:1.060;--p8x:213.8px;--p8y:30.3px;--o8:0.735;--r8:1.3deg;--s8:1.080;--p9x:204.2px;--p9y:-1.6px;--o9:0.518;--r9:2.1deg;--s9:1.100;--p10x:197.1px;--p10y:-31.7px;--o10:0.000;--r10:2.9deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span><span class="sidebar-petal" style="--d:8.681s;--age:-4.041s;--size:14.9px;--fill:#B48CE8;--glow:0 0 6px rgba(180,140,232,.32);--p0x:497.2px;--p0y:309.5px;--o0:0.000;--r0:-5.7deg;--s0:0.920;--p1x:494.8px;--p1y:272.7px;--o1:0.585;--r1:-4.9deg;--s1:0.940;--p2x:492.5px;--p2y:235.3px;--o2:0.574;--r2:-4.1deg;--s2:0.960;--p3x:490.5px;--p3y:197.6px;--o3:0.566;--r3:-3.3deg;--s3:0.980;--p4x:489.2px;--p4y:160.1px;--o4:0.561;--r4:-2.5deg;--s4:1.000;--p5x:488.6px;--p5y:122.8px;--o5:0.560;--r5:-1.7deg;--s5:1.020;--p6x:489.2px;--p6y:86.2px;--o6:0.563;--r6:-0.9deg;--s6:1.040;--p7x:491.1px;--p7y:50.5px;--o7:0.570;--r7:-0.1deg;--s7:1.060;--p8x:494.7px;--p8y:16.1px;--o8:0.580;--r8:0.7deg;--s8:1.080;--p9x:500.0px;--p9y:-16.8px;--o9:0.409;--r9:1.5deg;--s9:1.100;--p10x:507.5px;--p10y:-47.8px;--o10:0.000;--r10:2.3deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span><span class="sidebar-petal" style="--d:10.171s;--age:-7.452s;--size:11.8px;--fill:#A284D6;--glow:0 0 6px rgba(162,132,214,.32);--p0x:21.7px;--p0y:314.6px;--o0:0.000;--r0:-5.1deg;--s0:0.920;--p1x:29.8px;--p1y:277.0px;--o1:0.578;--r1:-4.3deg;--s1:0.940;--p2x:66.9px;--p2y:238.8px;--o2:0.567;--r2:-3.5deg;--s2:0.960;--p3x:125.8px;--p3y:200.4px;--o3:0.558;--r3:-2.7deg;--s3:0.980;--p4x:199.2px;--p4y:162.0px;--o4:0.553;--r4:-1.9deg;--s4:1.000;--p5x:280.2px;--p5y:123.9px;--o5:0.551;--r5:-1.1deg;--s5:1.020;--p6x:361.3px;--p6y:86.6px;--o6:0.555;--r6:-0.3deg;--s6:1.040;--p7x:435.6px;--p7y:50.1px;--o7:0.562;--r7:0.5deg;--s7:1.060;--p8x:495.7px;--p8y:15.0px;--o8:0.571;--r8:1.3deg;--s8:1.080;--p9x:534.6px;--p9y:-18.6px;--o9:0.403;--r9:2.1deg;--s9:1.100;--p10x:545.0px;--p10y:-50.3px;--o10:0.000;--r10:2.9deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span><span class="sidebar-petal" style="--d:2.751s;--age:-1.879s;--size:3.4px;--fill:#DFD0F1;--glow:0 0 6px rgba(223,208,241,.32);--p0x:292.1px;--p0y:92.9px;--o0:0.000;--r0:192.7deg;--s0:1.000;--p1x:312.5px;--p1y:97.5px;--o1:0.809;--r1:192.7deg;--s1:1.031;--p2x:334.0px;--p2y:102.4px;--o2:0.800;--r2:192.7deg;--s2:1.059;--p3x:356.3px;--p3y:107.4px;--o3:0.786;--r3:192.7deg;--s3:1.081;--p4x:379.2px;--p4y:112.6px;--o4:0.777;--r4:192.7deg;--s4:1.095;--p5x:402.2px;--p5y:117.8px;--o5:0.775;--r5:192.7deg;--s5:1.100;--p6x:425.3px;--p6y:123.0px;--o6:0.778;--r6:192.7deg;--s6:1.095;--p7x:448.2px;--p7y:128.2px;--o7:0.788;--r7:192.7deg;--s7:1.081;--p8x:470.4px;--p8y:133.2px;--o8:0.802;--r8:192.7deg;--s8:1.059;--p9x:491.9px;--p9y:138.1px;--o9:0.566;--r9:192.7deg;--s9:1.031;--p10x:512.4px;--p10y:142.7px;--o10:0.000;--r10:192.7deg;--s10:1.000;"><span class="sidebar-petal-meteor"></span></span><span class="sidebar-petal" style="--d:1.688s;--age:-0.370s;--size:4.1px;--fill:#9D97C5;--glow:0 0 6px rgba(157,151,197,.32);--p0x:369.6px;--p0y:177.6px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:369.3px;--p1y:176.9px;--o1:0.313;--r1:0.0deg;--s1:1.031;--p2x:369.0px;--p2y:176.4px;--o2:0.709;--r2:0.0deg;--s2:1.059;--p3x:368.7px;--p3y:176.1px;--o3:0.713;--r3:0.0deg;--s3:1.081;--p4x:368.5px;--p4y:175.9px;--o4:0.699;--r4:0.0deg;--s4:1.095;--p5x:368.5px;--p5y:175.9px;--o5:0.691;--r5:0.0deg;--s5:1.100;--p6x:368.5px;--p6y:176.0px;--o6:0.691;--r6:0.0deg;--s6:1.095;--p7x:368.6px;--p7y:176.2px;--o7:0.699;--r7:0.0deg;--s7:1.081;--p8x:368.8px;--p8y:176.5px;--o8:0.713;--r8:0.0deg;--s8:1.059;--p9x:369.1px;--p9y:177.0px;--o9:0.505;--r9:0.0deg;--s9:1.031;--p10x:369.6px;--p10y:177.6px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-star"></span></span><span class="sidebar-petal" style="--d:1.897s;--age:-1.154s;--size:3.2px;--fill:#9D97C5;--glow:0 0 6px rgba(157,151,197,.32);--p0x:520.6px;--p0y:187.9px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:521.1px;--p1y:187.5px;--o1:0.190;--r1:0.0deg;--s1:1.031;--p2x:521.3px;--p2y:187.4px;--o2:0.544;--r2:0.0deg;--s2:1.059;--p3x:521.3px;--p3y:187.4px;--o3:0.733;--r3:0.0deg;--s3:1.081;--p4x:521.1px;--p4y:187.6px;--o4:0.714;--r4:0.0deg;--s4:1.095;--p5x:520.9px;--p5y:187.9px;--o5:0.701;--r5:0.0deg;--s5:1.100;--p6x:520.6px;--p6y:188.2px;--o6:0.696;--r6:0.0deg;--s6:1.095;--p7x:520.3px;--p7y:188.4px;--o7:0.703;--r7:0.0deg;--s7:1.081;--p8x:520.2px;--p8y:188.5px;--o8:0.718;--r8:0.0deg;--s8:1.059;--p9x:520.3px;--p9y:188.3px;--o9:0.509;--r9:0.0deg;--s9:1.031;--p10x:520.6px;--p10y:187.9px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-star"></span></span><span class="sidebar-petal" style="--d:1.405s;--age:-0.583s;--size:3.1px;--fill:#B48CE8;--glow:0 0 6px rgba(180,140,232,.32);--p0x:606.5px;--p0y:193.8px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:606.3px;--p1y:194.4px;--o1:0.487;--r1:0.0deg;--s1:1.031;--p2x:606.1px;--p2y:194.7px;--o2:0.972;--r2:0.0deg;--s2:1.059;--p3x:606.1px;--p3y:194.8px;--o3:0.950;--r3:0.0deg;--s3:1.081;--p4x:606.2px;--p4y:194.8px;--o4:0.933;--r4:0.0deg;--s4:1.095;--p5x:606.4px;--p5y:194.7px;--o5:0.924;--r5:0.0deg;--s5:1.100;--p6x:606.5px;--p6y:194.4px;--o6:0.925;--r6:0.0deg;--s6:1.095;--p7x:606.7px;--p7y:194.2px;--o7:0.936;--r7:0.0deg;--s7:1.081;--p8x:606.7px;--p8y:194.0px;--o8:0.954;--r8:0.0deg;--s8:1.059;--p9x:606.7px;--p9y:193.8px;--o9:0.675;--r9:0.0deg;--s9:1.031;--p10x:606.5px;--p10y:193.8px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-star"></span></span><span class="sidebar-petal" style="--d:1.457s;--age:-0.725s;--size:4.4px;--fill:#A284D6;--glow:0 0 6px rgba(162,132,214,.32);--p0x:663.0px;--p0y:167.1px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:662.9px;--p1y:166.6px;--o1:0.362;--r1:0.0deg;--s1:1.031;--p2x:662.7px;--p2y:166.4px;--o2:0.814;--r2:0.0deg;--s2:1.059;--p3x:662.5px;--p3y:166.4px;--o3:0.815;--r3:0.0deg;--s3:1.081;--p4x:662.3px;--p4y:166.7px;--o4:0.799;--r4:0.0deg;--s4:1.095;--p5x:662.2px;--p5y:167.0px;--o5:0.790;--r5:0.0deg;--s5:1.100;--p6x:662.1px;--p6y:167.3px;--o6:0.790;--r6:0.0deg;--s6:1.095;--p7x:662.1px;--p7y:167.6px;--o7:0.799;--r7:0.0deg;--s7:1.081;--p8x:662.2px;--p8y:167.7px;--o8:0.815;--r8:0.0deg;--s8:1.059;--p9x:662.5px;--p9y:167.6px;--o9:0.577;--r9:0.0deg;--s9:1.031;--p10x:663.0px;--p10y:167.1px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-star"></span></span><span class="sidebar-petal" style="--d:1.423s;--age:-0.476s;--size:3.9px;--fill:#A284D6;--glow:0 0 6px rgba(162,132,214,.32);--p0x:547.7px;--p0y:57.5px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:547.5px;--p1y:57.9px;--o1:0.169;--r1:0.0deg;--s1:1.031;--p2x:547.2px;--p2y:58.2px;--o2:0.504;--r2:0.0deg;--s2:1.059;--p3x:547.0px;--p3y:58.2px;--o3:0.745;--r3:0.0deg;--s3:1.081;--p4x:546.8px;--p4y:58.0px;--o4:0.746;--r4:0.0deg;--s4:1.095;--p5x:546.6px;--p5y:57.8px;--o5:0.729;--r5:0.0deg;--s5:1.100;--p6x:546.5px;--p6y:57.6px;--o6:0.723;--r6:0.0deg;--s6:1.095;--p7x:546.6px;--p7y:57.3px;--o7:0.728;--r7:0.0deg;--s7:1.081;--p8x:546.7px;--p8y:57.2px;--o8:0.744;--r8:0.0deg;--s8:1.059;--p9x:547.1px;--p9y:57.2px;--o9:0.528;--r9:0.0deg;--s9:1.031;--p10x:547.7px;--p10y:57.5px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-star"></span></span></div>
+    </div>
+  </div>
+
+  <div class="island">
+    <div class="island-heading"><h3>سیلوئت‌ها (ثابت، ۲×)</h3></div>
+    <div class="zoom-row" style="margin-top:10px">
+      <div><div class="zoom"><div class="petal-flock flying"><span class="sidebar-petal" style="--d:8.861s;--age:-4.335s;--size:22.0px;--fill:#B48CE8;--glow:0 0 6px rgba(180,140,232,.32);--p0x:318.0px;--p0y:46.9px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:282.5px;--p1y:49.2px;--o1:0.523;--r1:0.0deg;--s1:1.012;--p2x:248.2px;--p2y:54.5px;--o2:0.543;--r2:0.0deg;--s2:1.019;--p3x:214.9px;--p3y:57.5px;--o3:0.533;--r3:0.0deg;--s3:1.019;--p4x:182.3px;--p4y:53.2px;--o4:0.526;--r4:0.0deg;--s4:1.012;--p5x:150.0px;--p5y:43.7px;--o5:0.524;--r5:0.0deg;--s5:1.000;--p6x:117.7px;--p6y:36.8px;--o6:0.527;--r6:0.0deg;--s6:0.988;--p7x:85.1px;--p7y:37.2px;--o7:0.533;--r7:0.0deg;--s7:0.981;--p8x:51.8px;--p8y:42.5px;--o8:0.543;--r8:0.0deg;--s8:0.981;--p9x:17.5px;--p9y:46.4px;--o9:0.383;--r9:0.0deg;--s9:0.988;--p10x:-18.0px;--p10y:46.9px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-fish"></span></span></div></div>
+      <div class="zoom-cap">ماهی — شنا به راست (دماغ ۱۸۰°)</div></div>
+      <div><div class="zoom"><div class="petal-flock flying"><span class="sidebar-petal" style="--d:7.585s;--age:-1.581s;--size:22.0px;--fill:#A284D6;--glow:0 0 6px rgba(162,132,214,.32);--p0x:318.0px;--p0y:55.2px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:282.5px;--p1y:55.2px;--o1:0.617;--r1:0.0deg;--s1:1.012;--p2x:248.2px;--p2y:59.2px;--o2:0.605;--r2:0.0deg;--s2:1.019;--p3x:214.9px;--p3y:66.2px;--o3:0.595;--r3:0.0deg;--s3:1.019;--p4x:182.3px;--p4y:69.5px;--o4:0.589;--r4:0.0deg;--s4:1.012;--p5x:150.0px;--p5y:65.2px;--o5:0.588;--r5:0.0deg;--s5:1.000;--p6x:117.7px;--p6y:57.3px;--o6:0.591;--r6:0.0deg;--s6:0.988;--p7x:85.1px;--p7y:52.8px;--o7:0.599;--r7:0.0deg;--s7:0.981;--p8x:51.8px;--p8y:52.9px;--o8:0.609;--r8:0.0deg;--s8:0.981;--p9x:17.5px;--p9y:51.6px;--o9:0.430;--r9:0.0deg;--s9:0.988;--p10x:-18.0px;--p10y:43.6px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-fish"></span></span></div></div>
+      <div class="zoom-cap">ماهی — شنا به چپ (دماغ ۰°)</div></div>
+      <div><div class="zoom"><div class="petal-flock flying"><span class="sidebar-petal" style="--d:11.113s;--age:-3.417s;--size:14.0px;--fill:#9D97C5;--glow:0 0 6px rgba(157,151,197,.32);--p0x:180.7px;--p0y:128.8px;--o0:0.000;--r0:1.5deg;--s0:0.920;--p1x:176.6px;--p1y:112.2px;--o1:0.531;--r1:2.3deg;--s1:0.940;--p2x:169.5px;--p2y:95.4px;--o2:0.521;--r2:3.1deg;--s2:0.960;--p3x:160.3px;--p3y:78.5px;--o3:0.514;--r3:3.9deg;--s3:0.980;--p4x:149.4px;--p4y:61.5px;--o4:0.510;--r4:4.7deg;--s4:1.000;--p5x:137.3px;--p5y:44.7px;--o5:0.509;--r5:5.5deg;--s5:1.020;--p6x:124.8px;--p6y:28.3px;--o6:0.513;--r6:6.3deg;--s6:1.040;--p7x:112.4px;--p7y:12.2px;--o7:0.519;--r7:7.1deg;--s7:1.060;--p8x:100.6px;--p8y:-3.3px;--o8:0.528;--r8:7.9deg;--s8:1.080;--p9x:90.0px;--p9y:-18.1px;--o9:0.372;--r9:8.7deg;--s9:1.100;--p10x:81.3px;--p10y:-32.1px;--o10:0.000;--r10:9.5deg;--s10:1.120;"><span class="sidebar-petal-bubble"></span></span></div></div>
+      <div class="zoom-cap">حباب</div></div>
+      <div><div class="zoom"><div class="petal-flock flying"><span class="sidebar-petal" style="--d:1.464s;--age:-1.094s;--size:4.0px;--fill:#B48CE8;--glow:0 0 6px rgba(180,140,232,.32);--p0x:51.5px;--p0y:57.5px;--o0:0.000;--r0:0.0deg;--s0:1.000;--p1x:51.3px;--p1y:57.5px;--o1:0.602;--r1:0.0deg;--s1:1.031;--p2x:51.3px;--p2y:57.4px;--o2:0.955;--r2:0.0deg;--s2:1.059;--p3x:51.3px;--p3y:57.4px;--o3:0.935;--r3:0.0deg;--s3:1.081;--p4x:51.4px;--p4y:57.3px;--o4:0.920;--r4:0.0deg;--s4:1.095;--p5x:51.6px;--p5y:57.2px;--o5:0.913;--r5:0.0deg;--s5:1.100;--p6x:51.7px;--p6y:57.1px;--o6:0.915;--r6:0.0deg;--s6:1.095;--p7x:51.8px;--p7y:57.1px;--o7:0.926;--r7:0.0deg;--s7:1.081;--p8x:51.8px;--p8y:57.1px;--o8:0.944;--r8:0.0deg;--s8:1.059;--p9x:51.7px;--p9y:57.3px;--o9:0.667;--r9:0.0deg;--s9:1.031;--p10x:51.5px;--p10y:57.5px;--o10:0.000;--r10:0.0deg;--s10:1.000;"><span class="sidebar-petal-star"></span></span><span class="sidebar-petal" style="--d:1.143s;--age:-0.248s;--size:3.0px;--fill:#A284D6;--glow:0 0 6px rgba(162,132,214,.32);--p0x:204.1px;--p0y:40.0px;--o0:0.000;--r0:195.0deg;--s0:1.000;--p1x:211.7px;--p1y:42.0px;--o1:0.541;--r1:195.0deg;--s1:1.031;--p2x:219.7px;--p2y:44.2px;--o2:0.720;--r2:195.0deg;--s2:1.059;--p3x:228.1px;--p3y:46.4px;--o3:0.705;--r3:195.0deg;--s3:1.081;--p4x:236.6px;--p4y:48.7px;--o4:0.695;--r4:195.0deg;--s4:1.095;--p5x:245.2px;--p5y:51.0px;--o5:0.691;--r5:195.0deg;--s5:1.100;--p6x:253.8px;--p6y:53.3px;--o6:0.693;--r6:195.0deg;--s6:1.095;--p7x:262.3px;--p7y:55.6px;--o7:0.702;--r7:195.0deg;--s7:1.081;--p8x:270.7px;--p8y:57.8px;--o8:0.715;--r8:195.0deg;--s8:1.059;--p9x:278.7px;--p9y:60.0px;--o9:0.505;--r9:195.0deg;--s9:1.031;--p10x:286.3px;--p10y:62.0px;--o10:0.000;--r10:195.0deg;--s10:1.000;"><span class="sidebar-petal-meteor"></span></span></div></div>
+      <div class="zoom-cap">ستاره + شهاب</div></div>
+    </div>
+  </div>
+
+</div>
+</body></html>

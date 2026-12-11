@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head><meta charset="utf-8"><title>v0.9.80 — the three re-cut pages</title>
+<link rel="stylesheet" href="../../assets/main.css">
+<style>
+  body { margin: 0; background: #14111F; --font-scale: 1; }
+  #stage { display: flex; flex-direction: column; gap: 30px; padding: 26px; }
+  .caption { color: #9D97C5; font-size: 10px; letter-spacing: .1em; margin: 0 0 8px; }
+  .fakeviewport { max-width: 900px; }
+  .page-viewport { padding: 0; }
+  input[type='range'] { appearance: auto; }
+  .uninstall-row input, .uninstall-option input, .toggle-setting input { appearance: auto; opacity: 0; position: absolute; }
+</style></head>
+<body>
+<div id="stage">
+
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۱) صفحهٔ کاستومایز صدا — دراپ‌داونِ تم برگشته، کنار «کاستوم»</p>
+    <div class="page-viewport"><div class="page-stack sound-customize-page"><div class="settings-content">
+<section class="island">
+  <div class="island-heading"><span class="island-title">کاستومایز صدا</span>
+    <div class="sound-customize-actions">
+      <button class="action-button" type="button">برگشت</button>
+      <button class="action-button" type="button">پیش‌فرض</button>
+    </div>
+  </div>
+  <div class="island-content">
+    <div class="sound-event-grid">
+
+<div class="sound-event-block" data-setting-id="sound-event-notify">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">نوتفیکیشن</strong>
+    <span class="sound-event-file">sakura_notify.mp3</span>
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">message-new-instant</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-notify">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-config-fetch">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">تمام‌شدن فچ کانفیگ</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">complete-download</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-config-fetch">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-speed-test">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">تمام‌شدن تست سرعت</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">completion-sucess</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-speed-test">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-mirror-test">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">تمام‌شدن تست میرور</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">complete-scan</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-mirror-test">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-update-available">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">نسخهٔ جدید</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">software-update-available</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-update-available">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-update-installed">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">نصبِ بروزرسانی</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">complete-copy</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-update-installed">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-click">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">کلیک</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">button-pressed</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-click">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-toggle-on">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">روشن‌شدن کلید</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">button-toggle-on</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-toggle-on">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+
+<div class="sound-event-block" data-setting-id="sound-event-toggle-off">
+  <div class="sound-event-head">
+    <strong class="sound-event-name">خاموش‌شدن کلید</strong>
+    
+    <button class="action-button sound-event-preview" type="button">پخش</button>
+    <button class="action-button sound-event-custom" type="button">کاستوم</button>
+  </div>
+  <div class="setting-field sound-event-pick"><label>صدا</label>
+    <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">button-toggle-off</span><span class="sakura-select-caret">▾</span></button></div>
+  </div>
+  <div class="setting-field range-field" data-setting-id="sound-event-volume-toggle-off">
+    <label>بلندی صدا · ۷۰ درصد</label>
+    <input class="range-input" type="range" min="0" max="100" step="5" value="70">
+  </div>
+</div>
+    </div>
+  </div>
+</section>
+    </div></div></div>
+  </div>
+
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۲) صفحهٔ حذف — ظاهر جدید + بکاپ این نسخه (دیفالت خاموش)</p>
+    <div class="page-viewport"><div class="page-stack uninstall-page">
+<section class="island">
+  <div class="island-heading">
+    <div class="install-medallion uninstall-medallion"><span class="install-medallion-blossom">✿</span></div>
+    <span class="island-title">حذف برنامه</span>
+  </div>
+  <div class="island-content">
+    <div class="uninstall-section">
+      <span class="uninstall-section-heading">اقلام قابل حذف</span>
+      <div class="uninstall-list" role="group">
+<label class="uninstall-row ">
+  <input type="checkbox"  >
+  <span class="uninstall-check"></span>
+  <span class="uninstall-copy"><strong>تنظیمات و پیکربندی</strong><small>~/.config/SakuraSuit/sakura_netscope</small></span>
+  <span class="uninstall-size">۱۲.۳ KB</span>
+</label>
+<label class="uninstall-row ">
+  <input type="checkbox"  >
+  <span class="uninstall-check"></span>
+  <span class="uninstall-copy"><strong>داده‌های برنامه</strong><small>~/.local/share/SakuraSuit/sakura_netscope</small></span>
+  <span class="uninstall-size">۹۸.۱ KB</span>
+</label>
+<label class="uninstall-row ">
+  <input type="checkbox"  >
+  <span class="uninstall-check"></span>
+  <span class="uninstall-copy"><strong>کش</strong><small>~/.cache/SakuraSuit/sakura_netscope</small></span>
+  <span class="uninstall-size">۳۴۰ KB</span>
+</label>
+<label class="uninstall-row ">
+  <input type="checkbox" checked >
+  <span class="uninstall-check"></span>
+  <span class="uninstall-copy"><strong>کپی AppImage در پوشهٔ خانه</strong><small>~/Applications/SakuraNetScope-0.9.79-x86_64-native.AppImage</small></span>
+  <span class="uninstall-size">۱۱.۲ MB</span>
+</label>
+<label class="uninstall-row ">
+  <input type="checkbox" checked >
+  <span class="uninstall-check"></span>
+  <span class="uninstall-copy"><strong>فایل برنامه</strong><small>~/Downloads/SakuraNetScope-0.9.79-x86_64-native.AppImage</small></span>
+  <span class="uninstall-size">۱۱.۲ MB</span>
+</label>
+<label class="uninstall-row missing">
+  <input type="checkbox"  disabled>
+  <span class="uninstall-check"></span>
+  <span class="uninstall-copy"><strong>راه‌انداز برنامه (.desktop)</strong><small></small></span>
+  <span class="uninstall-size">وجود ندارد</span>
+</label>
+      </div>
+    </div>
+    <div class="uninstall-section">
+      <span class="uninstall-section-heading">بکاپ</span>
+      <label class="uninstall-option" data-setting-id="uninstall-backup">
+        <input type="checkbox">
+        <span>بکاپ این نسخه</span>
+      </label>
+    </div>
+    <div class="uninstall-actions">
+      <span class="uninstall-done">۲ مورد پاک شد</span>
+      <span class="uninstall-done backup">۲ فایل به دسکتاپ منتقل شد</span>
+      <button class="action-button primary" type="button">پاک کردن انتخاب‌شده‌ها</button>
+    </div>
+  </div>
+</section>
+<p class="uninstall-farewell">از رفتنت ناراحت شدم، زود برگرد.</p>
+    </div></div>
+  </div>
+
+  <div class="fakeviewport" dir="rtl">
+    <p class="caption">۳) شخصی‌سازی — چهارتا جزیرهٔ هم‌اندازه</p>
+    <div class="page-viewport"><div class="page-stack"><div class="settings-content">
+<div class="settings-card-grid personalization-grid">
+  <section class="island">
+    <div class="island-heading"><span class="island-title">تم و سطوح</span></div>
+    <div class="island-content">
+      <div class="setting-field"><label>تم</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">ساکورا</span><span class="sakura-select-caret">▾</span></button></div></div>
+      <div class="setting-field"><label>حالت نمایش</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">تیره</span><span class="sakura-select-caret">▾</span></button></div></div>
+      <div class="setting-field" data-setting-id="material-style"><label>سبک متریال</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">پیش‌فرض</span><span class="sakura-select-caret">▾</span></button></div></div>
+      <div class="setting-field" data-setting-id="window-control-style"><label>استایل دکمه‌ها</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">معمولی</span><span class="sakura-select-caret">▾</span></button></div></div>
+    </div>
+  </section>
+  <section class="island">
+    <div class="island-heading"><span class="island-title">انیمیشن‌ها</span></div>
+    <div class="island-content">
+      <div class="setting-field"><label>سطح انیمیشن</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">کامل</span><span class="sakura-select-caret">▾</span></button></div></div>
+      <div class="setting-field"><label>انیمیشن پس‌زمینه</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">اوشن</span><span class="sakura-select-caret">▾</span></button></div></div>
+      <label class="toggle-setting"><span class="toggle-copy"><strong>حرکتِ کاهش‌یافته</strong></span><input type="checkbox"><span class="toggle-track"></span></label>
+      <label class="toggle-setting"><span class="toggle-copy"><strong>آبشارِ سایدبار</strong></span><input type="checkbox" checked><span class="toggle-track"></span></label>
+    </div>
+  </section>
+  <section class="island">
+    <div class="island-heading"><span class="island-title">فونت و زبان</span></div>
+    <div class="island-content">
+      <div class="setting-field"><label>زبان</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">فارسی</span><span class="sakura-select-caret">▾</span></button></div></div>
+      <div class="setting-field"><label>تراکم رابط</label><div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakari-select-value">معمولی</span><span class="sakura-select-caret">▾</span></button></div></div>
+      <div class="setting-field range-field" data-setting-id="font-size"><label>اندازهٔ فونت · ۱۴ px</label><input class="range-input" type="range" min="11" max="20" step="1" value="14"></div>
+      <div class="setting-field range-field"><label>ارتفاع خط · ۱.۵</label><input class="range-input" type="range" min="1.2" max="1.8" step="0.05" value="1.5"></div>
+    </div>
+  </section>
+  <section class="island">
+    <div class="island-heading"><span class="island-title">صدا</span></div>
+    <div class="island-content">
+      <div class="setting-field range-field" data-setting-id="sound-volume"><label>بلندی صدا · ۶۰ درصد</label><input class="range-input" type="range" min="0" max="100" step="5" value="60"></div>
+      <label class="toggle-setting"><span class="toggle-copy"><strong>صدای کلیک</strong></span><input type="checkbox"><span class="toggle-track"></span></label>
+      <label class="toggle-setting"><span class="toggle-copy"><strong>صدای اتمام کارها</strong></span><input type="checkbox" checked><span class="toggle-track"></span></label>
+      <div class="setting-field" data-setting-id="sound-customize"><button class="action-button" type="button">کاستومایز صدا</button></div>
+    </div>
+  </section>
+</div>
+    </div></div></div>
+  </div>
+
+  <div class="fakeviewport" dir="rtl" id="aero-demo">
+    <p class="caption">۴) ایزوله‌شدن متریال — آئرو: پنل شیشه‌ای، دکمه‌ها همان تم</p>
+    <div class="app-shell" data-material="aero" style="padding: 18px; background: #14111F;">
+      <section class="island">
+        <div class="island-heading"><span class="island-title">جزیرهٔ آئرو</span></div>
+        <div class="island-content">
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 6px 0 10px;">
+            <button class="action-button" type="button">دکمهٔ معمولی</button>
+            <button class="action-button primary" type="button">دکمهٔ اصلی</button>
+            <div class="sakura-select"><button class="sakura-select-trigger" type="button"><span class="sakura-select-value">دراپ‌داون</span><span class="sakura-select-caret">▾</span></button></div>
+            <label class="toggle-setting"><span class="toggle-copy"><strong>کلید</strong></span><input type="checkbox" checked><span class="toggle-track"></span></label>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/starter-core",
+    "crates/starter-gui",
+    "crates/starter-tui",
+    "crates/starter-launcher",
+]
+
+# One authoritative product SemVer for every crate, binary, About screen and
+# release artifact (Blueprint §1). Platform/build metadata never forks it.
+[workspace.package]
+version = "0.3.2"
+edition = "2024"
+rust-version = "1.86"
+authors = ["Sakura Suit"]
+publish = false
+
+[workspace.dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde", "clock"] }
+dirs = "6.0"
+futures-util = "0.3"
+base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.48", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+toml = "0.9"
+url = "2.5"
+tempfile = "3.23"
+# v0.9.43: the `png` workspace dependency was retired — no crate's target
+# ever used it (the GUI/TUI build scripts hand-roll their PNG magic sniff),
+# and newer cargo flagged the dev-dependency as unused.
+
+# GUI frontend — reviewed exact pin (Blueprint §10.1).
+dioxus = { version = "=0.7.10", features = ["desktop"] }
+# v0.8.0: the Linux window-identity adapter (prgname → Wayland app_id / X11
+# WM_CLASS). Same minor line the GUI stack already resolves through tao→gtk.
+glib = "0.18"
+
+# TUI frontend — reviewed exact pins (Blueprint §22.1).
+ratatui = "=0.30.2"
+crossterm = { version = "=0.29.0", features = ["event-stream"] }
+unicode-width = "0.2"
+unicode-segmentation = "1.12"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# v0.9.108: the ONE-FILE Windows exe needs the WebView2 loader linked
+# STATICALLY — upstream webview2-com-sys 0.38.2 links WebView2Loader.dll
+# dynamically on every non-MSVC target, forcing a DLL sidecar next to the
+# exe. The vendored copy in vendor/webview2-com-sys is the published 0.38.2
+# crate with ONE local patch: the link macro pins
+# `WebView2LoaderStatic` (kind = "static") on every target, so the loader
+# rides INSIDE the exe and the Windows artifact is a single bare file
+# (a field report: «سعی کن خروجی ویندوز یدونه .exe ساده و خالی باشه بدون
+# هیچ پوشه ای دقیقا مثل فایلی که برای لینوکس .appimage عه»). On Linux the
+# patch is inert — wry only pulls webview2-com in on Windows targets.
+[patch.crates-io]
+webview2-com-sys = { path = "vendor/webview2-com-sys" }

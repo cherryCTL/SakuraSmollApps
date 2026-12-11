@@ -1,0 +1,15 @@
+[application]
+name = "Sakura NetScope"
+default_platform = "desktop"
+
+[web.app]
+title = "Sakura NetScope"
+
+[web.resource]
+style = ["/assets/main.css"]
+
+[bundle]
+identifier = "com.sakurasuit.netscope"
+category = "Network"
+short_description = "Network monitor for global and inside connectivity"
+long_description = "Sakura NetScope monitors providers, websites and package mirrors through a modular Rust engine."

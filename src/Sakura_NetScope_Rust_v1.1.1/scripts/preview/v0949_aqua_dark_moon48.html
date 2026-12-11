@@ -1,0 +1,95 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../assets/main.css">
+<style>
+  body { margin: 0; }
+  .preview-window { width: 1280px; height: 800px; overflow: hidden; }
+  .petal { position: absolute; border-radius: 50%; }
+</style></head>
+<body>
+<div class="preview-window">
+<div class="app-shell density-normal motion-normal" dir="ltr" data-material="aqua" style="--canvas:#22232E;--island:#262835;--elevated:#313244;--input:#181922;--hover:#3C3E54;--selected:#474666;--text:#EBE7F1;--text-dim:#BBB5C5;--primary:#A7B8DE;--secondary:#A7C7ED;--label:#A7C7ED;--ok:#87D787;--warn:#FFD787;--error:#E4A9AE;--muted:#B2B8C5;--trunk:#B6B8BD;--border:#A7B8DE;--border-dim:#95A0BC;--window-chrome-bg:#25242B;--window-chrome-text:#E8E5EE;--window-chrome-border:#8D8C96;--ui-scale:1;--font-family:system-ui,sans-serif;--font-scale:1;--line-height-scale:1;--color-scheme:rgba(5, 4, 9, 0.55);--button-text:#141418;--overlay-scrim:rgba(10, 9, 14, 0.76);--card-shadow:dark;--aqua-primary-a:rgba(141, 153, 180, 0.855);--aqua-primary-b:rgba(136, 149, 179, 0.855);--aqua-primary-c:rgba(133, 146, 177, 0.855);--aqua-primary-d:rgba(116, 127, 155, 0.855);--aqua-primary-e:rgba(101, 111, 135, 0.855);--aqua-button-a:rgba(84, 90, 106, 0.855);--aqua-button-b:rgba(73, 80, 97, 0.855);--aqua-button-c:rgba(67, 74, 92, 0.855);--aqua-button-d:rgba(59, 65, 81, 0.855);--aqua-button-e:rgba(52, 58, 71, 0.855);--aqua-panel-a:rgba(46, 48, 60, 0.855);--aqua-panel-b:rgba(38, 40, 53, 0.855);--aqua-heading-a:rgba(58, 59, 76, 0.855);--aqua-heading-b:rgba(49, 50, 68, 0.855);--aqua-menu-a:rgba(48, 50, 62, 0.855);--aqua-menu-b:rgba(45, 49, 63, 0.855);--aqua-input:rgba(22, 23, 31, 0.855);--aqua-input-a:rgba(31, 32, 39, 0.855);--aqua-input-b:rgba(28, 30, 40, 0.855);--aqua-hover:rgba(60, 62, 84, 0.855);--aqua-selected:rgba(71, 70, 102, 0.855);--aqua-active-a:rgba(81, 80, 110, 0.855);--aqua-active-b:rgba(66, 65, 95, 0.855);--aqua-rim:rgba(193, 211, 238, 0.612);--aqua-gloss:rgba(255, 255, 255, 0.300);--aqua-gloss-strong:rgba(255, 255, 255, 0.420);--aqua-shadow:rgba(5, 4, 9, 0.420);--island:rgba(38, 40, 53, 0.855);--elevated:rgba(49, 50, 68, 0.855);--input:rgba(22, 23, 31, 0.855);--hover:rgba(60, 62, 84, 0.855);--selected:rgba(71, 70, 102, 0.855);">
+  <div class="app-body">
+    <div class="sidebar">
+      <div class="sidebar-background-layer"></div>
+      <div class="sidebar-midground-layer"></div>
+      <div class="sidebar-foreground-layer">
+        <div class="window-controls-island"><div class="window-controls-row">
+          <button class="window-control close"><span class="window-control-glyph">&#10047;</span></button>
+          <button class="window-control minimise"><span class="window-control-glyph">&#10047;</span></button>
+          <button class="window-control maximise"><span class="window-control-glyph">&#10047;</span></button>
+        </div></div>
+        <div class="sidebar-chrome-row"></div>
+        <nav class="sidebar-nav">
+          <button class="nav-item active"><span class="nav-glyph">&#9673;</span><span class="nav-label">Dashboard</span></button>
+          <button class="nav-item"><span class="nav-glyph">&#9881;</span><span class="nav-label">Mirrors</span></button>
+          <button class="nav-item"><span class="nav-glyph">&#9711;</span><span class="nav-label">Settings</span></button>
+        </nav>
+        <div class="sidebar-footer-brand"><div class="brand-identity"><strong>Sakura NetScope</strong></div></div>
+      </div>
+    </div>
+    <main class="main-area">
+      <div class="content-midground-layer"><span class="petal" style="background:#E86FB1;"></span><span class="petal" style="background:#F5C1DC;"></span><span class="petal" style="background:#FFD9EC;"></span><span class="petal" style="background:#E86FB1;"></span></div>
+      <div class="content-drag-strip" data-tip="Drag window" aria-label="Drag window">
+        <div class="drag-grip"></div>
+      </div>
+      <div class="page-viewport">
+        <div class="page-stack">
+          <div class="page-header">
+            <div><div class="eyebrow">NETWORK WATCH</div><h1 style="margin:0;font-size:22px;font-weight:750;">Dashboard</h1></div>
+            <div class="header-actions">
+              <button class="action-button">Pause</button>
+              <button class="action-button primary">Refresh</button>
+            </div>
+          </div>
+          <div class="dashboard-grid">
+            <section class="island">
+              <div class="island-heading"><span class="island-title">THEME &amp; SURFACES</span></div>
+              <div class="island-content">
+                <div style="height:64px;"></div>
+                <div class="setting-field"><label>Material style</label>
+                  <div class="sakura-select open">
+                    <button class="sakura-select-trigger" type="button" aria-expanded="true">
+                      <span class="sakura-select-value">Aero</span>
+                      <span class="sakura-select-caret">&#9662;</span>
+                    </button>
+                    <div class="sakura-select-list" role="listbox">
+                      <button class="sakura-select-option" type="button">Default</button>
+                      <button class="sakura-select-option active" type="button">Aero</button>
+                      <button class="sakura-select-option" type="button">Aqua</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="setting-field"><label>Host</label>
+                  <input class="text-input" value="example.com">
+                </div>
+                <label class="toggle-setting">
+                  <input type="checkbox" checked>
+                  <span class="toggle-track"></span>
+                  <span class="toggle-copy"><strong>Blossom physics</strong><small>Blossoms swing with the window</small></span>
+                </label>
+                <div class="setting-field range-field"><label>Transparency &middot; 48%</label>
+                  <input class="range-input" type="range" min="0" max="100" step="1" value="48">
+                </div>
+                <div class="metric-card">
+                  <div class="metric-label">MEAN RTT</div>
+                  <div class="metric-value">38 ms</div>
+                  <div class="metric-footnote">12 probes</div>
+                </div>
+              </div>
+            </section>
+            <section class="island">
+              <div class="island-heading"><span class="island-title">A second island</span></div>
+              <div class="island-content">
+                <p class="muted-copy">Two islands on the page — both wear the material.</p>
+                <button class="action-button primary">Primary action</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</div>
+</body></html>

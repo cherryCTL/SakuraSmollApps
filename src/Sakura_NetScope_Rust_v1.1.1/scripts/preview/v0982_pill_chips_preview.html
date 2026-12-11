@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head><meta charset="utf-8"><title>v0.9.82 — pill paint · click-to-edit chips · proxy name</title>
+<link rel="stylesheet" href="../../assets/main.css">
+<style>
+  /* The app shell injects the theme tokens as an inline style; the preview
+     pins the shipped violet-purple dark set so var() rules resolve. */
+  :root {
+    --primary: #B48CE8; --secondary: #D5ADE0; --text: #EDE9F6; --text-dim: #B7B1CC;
+    --muted: #9D97C5; --border: #574F75; --island: rgba(30,26,45,.85); --hover: rgba(60,52,88,.9);
+    --elevated: rgba(38,33,58,.96); --card-shadow: rgba(0,0,0,.38); --trunk: #1A1628;
+    --button-text: #ffffff; --error: #E96C6C; --ok: #6CCB8D; --warn: #E9C46C;
+    --label: #C9C3E4; --input: rgba(24,20,38,.9); --selected: rgba(84,58,128,.92);
+    --canvas: #14111F; --border-dim: rgba(87,79,117,.55);
+  }
+  body { margin: 0; background: #14111F; color: var(--text); --font-scale: 1; }
+  #stage { display: flex; flex-direction: column; gap: 30px; padding: 26px; max-width: 960px; }
+  .caption { color: #9D97C5; font-size: 10px; letter-spacing: .1em; margin: 0 0 8px; }
+  .page-viewport { padding: 0; }
+  .demo-stack { display: flex; flex-direction: column; gap: 14px; }
+</style></head>
+<body>
+<div id="stage">
+
+  <!-- ۱) جزیرهٔ پراکسی — pill جدید، چیپ‌ها زیر دراپ‌داون -->
+  <div dir="rtl">
+    <p class="caption">۱) پراکسی نت‌اسکوپ — کلید روشن (رنگِ افزودن منبع) · دراپ‌داون بالا · چیپ‌ها زیر آن</p>
+    <div class="page-viewport"><div class="settings-layout">
+    <div class="settings-content">
+      <div class="settings-card-grid vpn-settings">
+
+        <section class="island proxy-island" id="proxy-island-on">
+          <div class="island-heading">
+            <span class="island-title">پراکسی نت‌اسکوپ</span>
+            <div class="island-heading-actions">
+              <button class="action-button primary vpn-state-pill on" type="button" data-setting-id="use-proxy">پریفیکس برای پایش ~ روشن</button>
+              <button class="action-button primary" type="button">افزودن پریفیکس</button>
+            </div>
+          </div>
+          <div class="island-content">
+            <div class="setting-field" data-setting-id="speedtest-proxy">
+              <label>حالت پراکسی تست سرعت</label>
+              <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">خاموش</span><span class="sakura-select-caret">▾</span></button></div>
+            </div>
+            <div class="proxy-prefix-chips">
+              <div class="proxy-chip default" data-setting-id="proxy-chip" role="button" id="chip-default">
+                <span class="proxy-chip-icon">⚡</span>
+                <span class="proxy-chip-name">خانه</span>
+              </div>
+              <div class="proxy-chip" data-setting-id="proxy-chip" role="button" id="chip-office">
+                <span class="proxy-chip-icon">⚓</span>
+                <span class="proxy-chip-name">اداره</span>
+              </div>
+              <div class="proxy-chip" data-setting-id="proxy-chip" role="button">
+                <span class="proxy-chip-icon">★</span>
+                <span class="proxy-chip-name">میزبان خارج</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ۲) حالت خاموش کلید (رنگِ به‌روزرسانی همهٔ فعال‌ها) -->
+        <section class="island proxy-island" id="proxy-island-off">
+          <div class="island-heading">
+            <span class="island-title">پراکسی نت‌اسکوپ — کلید خاموش</span>
+            <div class="island-heading-actions">
+              <button class="action-button vpn-state-pill" type="button">پریفیکس برای پایش ~ خاموش</button>
+              <button class="action-button primary" type="button">افزودن پریفیکس</button>
+            </div>
+          </div>
+          <div class="island-content">
+            <div class="setting-field" data-setting-id="speedtest-proxy">
+              <label>حالت پراکسی تست سرعت</label>
+              <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">شکست‌خورده‌ها</span><span class="sakura-select-caret">▾</span></button></div>
+            </div>
+            <div class="proxy-prefix-chips">
+              <div class="proxy-chip default" data-setting-id="proxy-chip" role="button">
+                <span class="proxy-chip-icon">⚡</span>
+                <span class="proxy-chip-name">خانه</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ۳) جزیره‌های VPN با کلید «حذف بعد از تبدیل» -->
+        <section class="island" id="vpn-dirs">
+          <div class="island-heading">
+            <span class="island-title">پوشه‌های محلی</span>
+            <div class="island-heading-actions">
+              <button class="action-button primary" type="button">افزودن پوشه</button>
+              <button class="action-button" type="button">بازگردانی پوشه‌های پیش‌فرض</button>
+              <button class="action-button primary vpn-state-pill on" type="button" data-setting-id="vpn-remove-after" id="remove-after-pill">حذف بعد از تبدیل ~ روشن</button>
+            </div>
+          </div>
+          <div class="island-content"><div class="setting-field">
+            <div class="vpn-directory-list">
+              <div class="vpn-directory-row" data-setting-id="vpn-directory">
+                <span class="vpn-directory-path" dir="ltr">/home/user/Configs</span>
+                <span class="status-pill ok">✓</span>
+                <button class="vpn-action danger" type="button">حذف</button>
+              </div>
+            </div>
+          </div></div>
+        </section>
+
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ۴) دیالوگ ویرایش پریفیکس (باز) -->
+  <div dir="rtl">
+    <p class="caption">۲) دیالوگ ویرایش چیپ — «پیش‌فرض کردن» و «حذف» ابتدای ردیف، انصراف/ذخیره انتها</p>
+    <div class="modal-overlay" style="position: relative; inset: auto; padding: 0;">
+      <div class="modal-card" role="dialog" style="width: min(480px, 100%);">
+        <div class="modal-heading">
+          <span class="modal-title">ویرایش پریفیکس</span>
+          <button class="modal-close" type="button">×</button>
+        </div>
+        <div class="modal-content">
+          <div class="vpn-dialog">
+            <label>نام پریفیکس</label>
+            <input class="vpn-input" value="اداره" dir="rtl">
+            <label>آیکن</label>
+            <div class="prefix-icon-row">
+              <button class="prefix-icon-pick" type="button">✿</button>
+              <button class="prefix-icon-pick picked" type="button">⚓</button>
+              <button class="prefix-icon-pick" type="button">★</button>
+            </div>
+            <label>هاست پراکسی</label>
+            <input class="vpn-input" dir="ltr" value="127.0.0.1">
+            <label>پورت پراکسی</label>
+            <input class="vpn-input" dir="ltr" value="2080">
+            <label>نوع پراکسی</label>
+            <div class="sakura-select"><button class="sakura-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sakura-select-value">HTTP</span><span class="sakura-select-caret">▾</span></button></div>
+            <div class="vpn-dialog-actions" id="dialog-actions">
+              <div class="vpn-dialog-editing-actions" id="editing-actions">
+                <button class="action-button" type="button" id="make-default-btn">پیش‌فرض کردن</button>
+                <button class="action-button danger" type="button" id="delete-btn">حذف</button>
+              </div>
+              <button class="action-button" type="button">انصراف</button>
+              <button class="action-button primary" type="button">ذخیره</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ۵) ستون پراکسی داشبورد — «اسم پراکسی» اول -->
+  <div dir="rtl">
+    <p class="caption">۳) داشبورد — ستون پراکسی: «اسم پراکسی» بالای «پراکسی سیستم»</p>
+    <div class="page-viewport"><div class="env-columns">
+      <div class="env-column" id="env-proxy-column">
+        <span class="env-column-head">پراکسی</span>
+        <div class="env-pair" id="proxy-name-row"><span class="env-pair-label">اسم پراکسی</span><strong class="env-pair-value">اداره</strong></div>
+        <div class="env-pair" id="system-proxy-row"><span class="env-pair-label">پراکسی سیستم</span><strong class="env-pair-value">—</strong></div>
+        <div class="env-pair"><span class="env-pair-label">پراکسی نت‌اسکوپ</span><strong class="env-pair-value">http://127.0.0.1:2080</strong></div>
+        <div class="env-pair"><span class="env-pair-label">وضعیت پراکسی</span><strong class="env-pair-value">در دسترس</strong></div>
+      </div>
+    </div></div>
+  </div>
+
+</div>
+</body>
+</html>

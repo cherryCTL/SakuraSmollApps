@@ -1,0 +1,52 @@
+[package]
+name = "sakura-starter-gui"
+description = "Sakura Starter — Dioxus Desktop GUI frontend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "sakura-starter-gui"
+path = "src/main.rs"
+
+[dependencies]
+sakura-starter-core = { path = "../starter-core" }
+anyhow = { workspace = true }
+chrono = { workspace = true }
+dirs = { workspace = true }
+futures-util = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+url = { workspace = true }
+dioxus = { workspace = true }
+# v0.9.0: the native folder picker for Settings → VPN → Local Directories
+# (master prompt §21). rfd 0.17 with the xdg-portal feature is the exact
+# version and configuration dioxus-desktop 0.7.10 already resolves through
+# its own dependency tree, so this adds no new compilation unit.
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
+
+# v0.8.0: the Linux window identity adapter. GTK3 derives the Wayland
+# `app_id` and the X11 `WM_CLASS` instance from `g_get_prgname()` (verified
+# against gdkwindow-wayland.c in gtk-3-24), so the GUI sets its prgname to the
+# canonical product identity before the first window is realized. glib 0.18
+# is already in the tree through dioxus-desktop → tao → gtk; this exposes the
+# same version directly without adding any new compilation unit.
+[target.'cfg(target_os = "linux")'.dependencies]
+glib = { workspace = true }
+
+# v0.9.43: the two dev-dependencies were never used by any target in
+# this crate (tempfile lives in the core's tests, png nowhere at all) and
+# newer cargo flags them as unused dependencies — both retired for the
+# zero-warning build.
+
+[features]
+default = ["desktop"]
+desktop = ["dioxus/desktop"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(embedded_brand_icon)', 'cfg(embedded_custom_fonts)', 'cfg(embedded_default_process_icon)', 'cfg(sakura_variant_both, sakura_variant_gui, sakura_variant_tui)'] }

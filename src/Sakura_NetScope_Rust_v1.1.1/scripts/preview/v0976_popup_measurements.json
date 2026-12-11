@@ -1,0 +1,72 @@
+{
+ "wide": {
+  "vw": 1280,
+  "vh": 800,
+  "dialog_w": 640,
+  "dialog_h": 532,
+  "dialog_top": 131,
+  "dialog_bottom": 664,
+  "ok_in_view": true,
+  "no_in_view": true,
+  "notes_h": 340,
+  "notes_scrollable": true,
+  "notes_scroll_ratio": 1.5,
+  "dest_and_actions_same_row": true
+ },
+ "laptop": {
+  "vw": 900,
+  "vh": 600,
+  "dialog_w": 640,
+  "dialog_h": 492,
+  "dialog_top": 52,
+  "dialog_bottom": 544,
+  "ok_in_view": true,
+  "no_in_view": true,
+  "notes_h": 300,
+  "notes_scrollable": true,
+  "notes_scroll_ratio": 1.7,
+  "dest_and_actions_same_row": true
+ },
+ "small": {
+  "vw": 640,
+  "vh": 420,
+  "dialog_w": 592,
+  "dialog_h": 312,
+  "dialog_top": 53,
+  "dialog_bottom": 365,
+  "ok_in_view": true,
+  "no_in_view": true,
+  "notes_h": 120,
+  "notes_scrollable": true,
+  "notes_scroll_ratio": 4.25,
+  "dest_and_actions_same_row": true
+ },
+ "tiny": {
+  "vw": 480,
+  "vh": 330,
+  "dialog_w": 432,
+  "dialog_h": 282,
+  "dialog_top": 23,
+  "dialog_bottom": 305,
+  "ok_in_view": true,
+  "no_in_view": true,
+  "notes_h": 69,
+  "notes_scrollable": true,
+  "notes_scroll_ratio": 7.39,
+  "dest_and_actions_same_row": true
+ },
+ "phoneish": {
+  "vw": 400,
+  "vh": 300,
+  "dialog_w": 352,
+  "dialog_h": 252,
+  "dialog_top": 23,
+  "dialog_bottom": 275,
+  "ok_in_view": true,
+  "no_in_view": true,
+  "notes_h": 39,
+  "notes_scrollable": true,
+  "notes_scroll_ratio": 14.03,
+  "dest_and_actions_same_row": true
+ }
+}

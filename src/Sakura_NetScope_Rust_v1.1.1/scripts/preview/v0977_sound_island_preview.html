@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head><meta charset="utf-8"><title>v0.9.77 — the Sound island</title>
+<style>
+:root {
+  --primary: #B48CE8; --secondary: #D5ADE0; --text: #EDE9F6; --text-dim: #B7B1CC;
+  --muted: #9D97C5; --border: #574F75; --island: rgba(30,26,45,.85); --hover: rgba(60,52,88,.9);
+  --elevated: rgba(38,33,58,.96); --card-shadow: rgba(0,0,0,.38);
+  --button-text: #ffffff; --error: #E96C6C; --ok: #6CCB8D; --warn: #E9C46C;
+  --label: #C9C3E4; --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #14111F; }
+body { color: var(--text); font-family: 'Sakura Custom Font', 'Vazirmatn', sans-serif;
+  --font-scale: 1; }
+@font-face { font-family: 'Sakura Custom Font';
+  src: url('../../assets/custom_fonts/Vazirmatn-Regular.ttf'); }
+#stage { position: fixed; inset: 0; overflow: hidden; padding: 28px;
+  display: flex; gap: 28px; align-items: flex-start; }
+.card-col { flex: 0 0 340px; display: flex; flex-direction: column; gap: 18px; }
+.col-caption { color: var(--muted); font-size: 9px; letter-spacing: .12em; }
+.island { min-width: 0; border: 1px solid color-mix(in srgb, var(--border) 25%, transparent); border-radius: var(--radius); background: var(--island); overflow: visible; }
+.island-heading { min-height: 42px; display: flex; align-items: center; gap: 9px; padding: 0 16px; background: var(--elevated); border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+.island-title { color: var(--primary); font-size: calc(10px * var(--font-scale, 1)); font-weight: 800; letter-spacing: .08em; }
+.island-content { padding: 14px 16px 15px; }
+.settings-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 13px; }
+.setting-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.setting-field > label { color: var(--label); font-size: calc(9px * var(--font-scale, 1)); font-weight: 750; }
+.range-field { margin-top: 16px; }
+.range-input { width: 100%; accent-color: var(--primary); cursor: pointer; }
+.toggle-setting { display: flex; align-items: center; justify-content: space-between; gap: 13px; padding: 10px 0; cursor: pointer; }
+.toggle-setting.disabled { opacity: .55; cursor: not-allowed; }
+.toggle-setting input:disabled + .toggle-track { opacity: .5; }
+.toggle-copy { display: flex; flex-direction: column; gap: 3px; }
+.toggle-copy strong, .number-copy strong { font-size: calc(9px * var(--font-scale, 1)); font-weight: 700; }
+.toggle-copy small, .number-copy small { color: var(--muted); font-size: calc(8px * var(--font-scale, 1)); }
+.toggle-setting input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.toggle-track { opacity: .5; }
+.toggle-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--text); transition: transform .15s ease; }
+.toggle-setting input:checked + .toggle-track { background: var(--primary); }
+.toggle-setting input:checked + .toggle-track::after { transform: translateX(15px); background: #fff; }
+.toggle-setting input:focus-visible + .toggle-track { outline: 2px solid var(--secondary); outline-offset: 3px; }
+.action-button { min-height: 29px; padding: 0 13px; border: 1px solid color-mix(in srgb, var(--border) 34%, transparent); border-radius: 9px; color: var(--text); background: var(--island); font-size: calc(10px * var(--font-scale, 1)); font-weight: 700; cursor: pointer; }
+.action-button:hover:not(:disabled) { background: var(--hover); border-color: var(--primary); }
+.sound-missing-note { margin: 8px 0 0; color: var(--muted); font-size: calc(8px * var(--font-scale, 1)); line-height: 1.5; }
+input[type='range'] { appearance: auto; }</style></head>
+<body>
+<div id="stage" dir="ltr">
+  <div class="card-col">
+    <div class="col-caption">FA · RTL</div>
+    
+<section class="island" dir="rtl">
+  <div class="island-heading"><span class="island-title">صدا</span></div>
+  <div class="island-content">
+    <div class="setting-field range-field" data-setting-id="sound-volume">
+      <label>بلندی صدا · ۶۰ درصد</label>
+      <input class="range-input" type="range" id="fa-volume"
+             min="0" max="100" step="5" value="60">
+    </div>
+    <label class="toggle-setting" data-setting-id="sound-clicks" id="fa-row-clicks">
+      <span class="toggle-copy"><strong>صدای کلیک</strong><small>هنگام فشردن دکمه‌ها، لینک‌ها و کلیدها یک صدای ملایم از تمِ سیستم پخش شود</small></span>
+      <input type="checkbox" id="fa-toggle-clicks" checked>
+      <span class="toggle-track"></span>
+    </label>
+    <label class="toggle-setting" data-setting-id="sound-completions" id="fa-row-completions">
+      <span class="toggle-copy"><strong>صدای تمام‌شدن کار</strong><small>وقتی کاری در پس‌زمینه تمام می‌شود صدا پخش شود: فچِ کانفیگ‌ها، تستِ سرعتِ میرورها، تستِ سرعت یا نصبِ بروزرسانی</small></span>
+      <input type="checkbox" id="fa-toggle-completions" checked>
+      <span class="toggle-track"></span>
+    </label>
+    <label class="toggle-setting" data-setting-id="sound-notify" id="fa-row-notify">
+      <span class="toggle-copy"><strong>نوتفیکیشن سیستم</strong><small>با notify-send یک نوتفیکیشن دسکتاپ بفرست و بگو کدام بخش تمام شد</small></span>
+      <input type="checkbox" id="fa-toggle-notify">
+      <span class="toggle-track"></span>
+    </label>
+    <div class="setting-field" data-setting-id="sound-test">
+      <button class="action-button" type="button" id="fa-sample">پخش نمونه</button>
+    </div>
+    
+  </div>
+</section>
+  </div>
+  <div class="card-col">
+    <div class="col-caption">EN · LTR · no-player variant</div>
+    
+<section class="island" dir="ltr">
+  <div class="island-heading"><span class="island-title">Sound</span></div>
+  <div class="island-content">
+    <div class="setting-field range-field" data-setting-id="sound-volume">
+      <label>Volume · 60 %</label>
+      <input class="range-input" type="range" id="en-volume"
+             min="0" max="100" step="5" value="60">
+    </div>
+    <label class="toggle-setting" data-setting-id="sound-clicks" id="en-row-clicks">
+      <span class="toggle-copy"><strong>Click sounds</strong><small>Play a soft theme sound when buttons, links and toggles are pressed</small></span>
+      <input type="checkbox" id="en-toggle-clicks" checked>
+      <span class="toggle-track"></span>
+    </label>
+    <label class="toggle-setting" data-setting-id="sound-completions" id="en-row-completions">
+      <span class="toggle-copy"><strong>Task-finished sounds</strong><small>Sound when a background job finishes: a config fetch, a mirror speed test, a speed test or an installed update</small></span>
+      <input type="checkbox" id="en-toggle-completions" checked>
+      <span class="toggle-track"></span>
+    </label>
+    <label class="toggle-setting" data-setting-id="sound-notify" id="en-row-notify">
+      <span class="toggle-copy"><strong>System notifications</strong><small>Send a desktop notification (notify-send) naming the section that finished</small></span>
+      <input type="checkbox" id="en-toggle-notify">
+      <span class="toggle-track"></span>
+    </label>
+    <div class="setting-field" data-setting-id="sound-test">
+      <button class="action-button" type="button" id="en-sample">Play a sample</button>
+    </div>
+    <p class="sound-missing-note" id="en-missing-note">The system sound-theme player (canberra-gtk-play) was not found — install the libcanberra package to hear event sounds</p>
+  </div>
+</section>
+  </div>
+</div>
+</body></html>
